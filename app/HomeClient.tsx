@@ -27,21 +27,19 @@ export default function HomeClient({ featuredProducts, categories }: { featuredP
   };
 
   return <main className="overflow-hidden bg-[#faf8f5] text-[#2b1238]">
-    <section className="relative bg-[#2b1238] text-[#fbf7f1] lg:min-h-[740px]">
-      <div className="relative aspect-[16/9] w-full lg:absolute lg:inset-0 lg:aspect-auto">
-        <Image src="/images/landing-hero-lavender-satin.png" alt="A woman in lavender lingerie reclining in a warmly lit boudoir, with intimate accessories nearby" fill priority sizes="100vw" className="object-cover object-center opacity-90" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#2b1238] lg:bg-gradient-to-r lg:from-[#2b1238]/95 lg:via-[#2b1238]/65 lg:via-45% lg:to-[#2b1238]/10" />
+    <section className="relative flex min-h-[85svh] items-center justify-center overflow-hidden bg-[#21142a] px-6 py-24 text-center text-white sm:min-h-[760px]">
+      <div className="absolute inset-0">
+        <Image src="/images/bg1.jpg" alt="A woman wearing white lingerie in a softly lit bedroom" fill priority sizes="100vw" className="object-cover object-center" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#21142a]/30 via-[#21142a]/35 to-[#21142a]/80" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#21142a]/45 via-transparent to-[#21142a]/25" />
       </div>
-      <div className="relative mx-auto flex max-w-7xl items-center px-6 py-3 lg:min-h-[740px] lg:px-10 lg:py-28">
-        <motion.div {...(reduceMotion ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8 } })} className="max-w-xl">
-          <p className="text-xs uppercase tracking-[0.32em] text-[#ff78c4]">Montego Bay · Jamaica</p>
-          <h1 className="mt-6 font-serif text-5xl leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">Pleasure,<br /><span className="italic text-[#ff78c4]">reimagined.</span></h1>
-          <p className="mt-7 max-w-md text-base leading-7 text-white/75 sm:text-lg">A considered collection for confidence, connection, and the rituals that are entirely your own.</p>
-          <div className="mt-9 flex flex-wrap items-center gap-5"><Link href="/shop" className="inline-flex min-h-12 items-center rounded-full border border-[#ff78c4] bg-[#662071] px-7 text-sm font-semibold text-white transition hover:bg-[#8d287b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Explore the collection <span aria-hidden="true" className="ml-3">↗</span></Link><Link href="/about" className="text-sm text-white/80 underline decoration-white/40 underline-offset-4 hover:text-white">Our point of view</Link></div>
-          <p className="mt-12 text-xs tracking-wide text-white/55">Thoughtfully selected. Always personal.</p>
-        </motion.div>
-      </div>
-      <div className="pointer-events-none absolute bottom-0 z-10 h-12 w-full bg-gradient-to-t from-[#faf8f5] to-transparent lg:h-24" />
+      <motion.div {...(reduceMotion ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8 } })} className="relative z-10 mx-auto max-w-3xl">
+        <p className="text-xs uppercase tracking-[0.32em] text-[#ffb5dc]">Montego Bay · Jamaica</p>
+        <h1 className="mt-6 font-serif text-5xl leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">Pleasure,<br /><span className="italic text-[#ffb5dc]">reimagined.</span></h1>
+        <p className="mx-auto mt-7 max-w-xl text-base leading-7 text-white/85 sm:text-lg">A considered collection for confidence, connection, and the rituals that are entirely your own.</p>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-5"><Link href="/shop" className="inline-flex min-h-12 items-center rounded-full border border-[#ffb5dc] bg-[#662071]/90 px-7 text-sm font-semibold text-white transition hover:bg-[#8d287b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Explore the collection <span aria-hidden="true" className="ml-3">↗</span></Link><Link href="/about" className="text-sm text-white/90 underline decoration-white/50 underline-offset-4 hover:text-white">Our point of view</Link></div>
+        <p className="mt-12 text-xs tracking-wide text-white/75">Thoughtfully selected. Always personal.</p>
+      </motion.div>
     </section>
 
     <section className="mx-auto grid max-w-7xl gap-8 px-6 py-20 md:grid-cols-[1fr_1.3fr] md:items-end md:px-10 md:py-28">
