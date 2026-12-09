@@ -19,9 +19,15 @@ export type OrderInput = {
   customerCity: string;
   couponCode?: string;
   cart: CartItem[];
+  fygaroRequestKey?: string;
 };
 
 export async function placeOrder(input: OrderInput) {
+  if (input.fygaroRequestKey !== undefined) {
+    if (!/^[0-9a-f-]{36}$/i.test(input.fygaroRequestKey)) throw new Error("Invalid checkout request key");
+    const [existing] = await db.select({ id: orders.id }).from(orders).where(eq(orders.fygaroRequestKey, input.fygaroRequestKey)).limit(1);
+    if (existing) return { orderIds: [existing.id], discountAmount: 0 };
+  }
   if (!Array.isArray(input.cart) || input.cart.length === 0 || input.cart.length > 50) throw new Error("Cart is empty or invalid");
   if (!input.customerName?.trim() || input.customerName.length > 255) throw new Error("Enter a valid name");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.customerEmail ?? "") || input.customerEmail.length > 255) throw new Error("Enter a valid email address");
@@ -103,6 +109,7 @@ export async function placeOrder(input: OrderInput) {
         couponCode: appliedCoupon ?? null,
         discountAmount: idx === 0 ? discountAmount : 0,
         status: "pending",
+        ...(idx === 0 && input.fygaroRequestKey ? { fygaroRequestKey: input.fygaroRequestKey } : {}),
       })),
     ).returning({ id: orders.id });
   } catch (error) {

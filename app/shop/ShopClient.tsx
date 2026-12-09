@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownWideNarrow, ArrowRight, Check, Filter, Search, X } from "lucide-react";
+import { ArrowDownWideNarrow, Check, Filter, Search, X } from "lucide-react";
 import { useCart } from "../context/cartContext";
 import { formatMoney } from "@/server/lib/money";
 import type { products } from "@/server/schema";
@@ -19,7 +19,6 @@ interface Props {
   categories: string[];
   initialCategory?: string;
 }
-
 export default function ShopClient({ products, categories, initialCategory = "All" }: Props) {
   const { addToCart } = useCart();
   const reduceMotion = useReducedMotion();
@@ -165,7 +164,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
           <span className="sr-only">Minimum price in JMD</span><span className="text-[10px] font-medium text-stone-400">JMD</span>
           <input inputMode="decimal" type="number" min="0" step="1" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); setPage(1); }} placeholder="Min" className="w-14 bg-transparent py-3 outline-none placeholder:text-stone-400" />
         </label>
-        <span className="text-stone-400">–</span>
+        <span className="text-stone-400">â€“</span>
         <label className="flex items-center gap-1 border-b border-stone-300 px-1 text-sm focus-within:border-stone-900">
           <span className="sr-only">Maximum price in JMD</span><span className="text-[10px] font-medium text-stone-400">JMD</span>
           <input inputMode="decimal" type="number" min="0" step="1" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); setPage(1); }} placeholder="Max" className="w-14 bg-transparent py-3 outline-none placeholder:text-stone-400" />
@@ -175,70 +174,51 @@ export default function ShopClient({ products, categories, initialCategory = "Al
   );
 
   return (
-    <main className="min-h-screen bg-[#f8f6f1] pb-24 text-[#2b1238]">
-      <section className="mx-auto max-w-[1440px] px-4 pt-28 sm:px-8 lg:px-12 lg:pt-32">
-        <div className="grid min-h-[390px] overflow-hidden bg-[#eee8df] md:grid-cols-[0.92fr_1.08fr] lg:min-h-[500px]">
-          <div className="flex flex-col items-start justify-center px-7 py-12 sm:px-12 lg:px-16 lg:py-16">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8d287b]">The ShantyMac Collection</p>
-            <h1 className="mt-5 max-w-xl font-serif text-5xl leading-[1.02] tracking-[-0.035em] text-[#2e2824] sm:text-6xl lg:text-7xl">Discover your pleasure.</h1>
-            <p className="mt-6 max-w-md text-sm leading-7 text-[#625952] sm:text-base">An elevated collection of intimate essentials, thoughtfully curated to celebrate confidence, comfort, and personal wellness.</p>
-            <a href="#collection" className="group mt-8 inline-flex items-center gap-3 border-b border-[#8d287b] pb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#5b1a68] transition-colors hover:text-[#8d287b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8d287b]">
-              Explore the collection <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
-            </a>
-          </div>
-          <div className="relative aspect-[2/1] w-full self-center bg-[#eee8df]">
-            <Image src="/images/shop-hero.png" alt="Purple and fuchsia intimate accessories arranged with flowers, satin, and candlelight" fill priority sizes="(max-width: 768px) 100vw, 55vw" className="object-contain" />
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-[1440px] px-4 pt-12 sm:px-8 lg:px-12 lg:pt-16" aria-label="Browse product categories">
-        <div className="flex items-end justify-between gap-4 border-b border-[#d9d2c8] pb-4">
-          <div><p className="text-[10px] uppercase tracking-[0.22em] text-[#8d287b]">Find your fit</p><h2 className="mt-2 font-serif text-2xl sm:text-3xl">Browse by category</h2></div>
-          <span className="hidden text-xs text-stone-500 sm:block">{categories.length} {categories.length === 1 ? "category" : "categories"}</span>
-        </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-4 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by category">
+    <main className="min-h-screen bg-white pb-24 text-[#20202b]">
+      <section aria-label="Browse product categories" className="mx-auto max-w-[1540px] px-4 pt-36 sm:px-8 lg:px-12 lg:pt-40">
+        <h1 className="bg-gradient-to-r from-[#df3caa] to-[#9825dc] bg-clip-text text-center text-4xl font-bold tracking-tight text-transparent sm:text-5xl">Shop Our Premium Collection</h1>
+        <div className="mt-10 flex flex-wrap justify-center gap-3" role="group" aria-label="Filter by category">
           {["All", ...categories].map((name) => {
-            const count = name === "All" ? products.length : products.filter((item) => item.category === name).length;
             const active = category === name;
-            return <button key={name} type="button" aria-pressed={active} onClick={() => selectCategory(name)} className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d287b] ${active ? "border-[#8d287b] text-[#5b1a68]" : "border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-900"}`}>
-              <span>{name}</span><span className="text-[10px] tabular-nums text-stone-400">{count}</span>
+            return <button key={name} type="button" aria-pressed={active} onClick={() => selectCategory(name)} className={`min-h-11 rounded-full px-6 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d287b] ${active ? "bg-gradient-to-r from-[#ec3d9a] to-[#9629e9] text-white shadow-md" : "bg-[#f1f2f4] text-[#394054] hover:bg-[#e9eaf0]"}`}>
+              {name}
             </button>;
           })}
         </div>
       </section>
 
-      <section id="collection" className="mx-auto max-w-[1440px] scroll-mt-24 px-4 pt-10 sm:px-8 lg:px-12 lg:pt-14">
-        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-[#d9d2c8] pb-5">
-          <div><p className="text-[10px] uppercase tracking-[0.22em] text-[#8d287b]">Thoughtfully selected</p><h2 className="mt-2 font-serif text-3xl sm:text-4xl">The collection</h2></div>
-          <div className="flex items-center gap-3 text-sm text-stone-600"><span aria-live="polite">{filteredProducts.length} {filteredProducts.length === 1 ? "piece" : "pieces"}</span><span aria-hidden="true" className="text-stone-300">/</span>
-            <label className="flex items-center gap-2"><ArrowDownWideNarrow size={15} aria-hidden="true"/><span className="sr-only">Sort products</span><select value={sortMode} onChange={(event) => { setSortMode(event.target.value as SortMode); setPage(1); }} className="bg-transparent py-2 text-sm text-stone-700 outline-none focus-visible:ring-2 focus-visible:ring-[#8d287b]"><option value="featured">Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>
-          </div>
+      <section id="collection" className="mx-auto max-w-[1540px] scroll-mt-24 px-4 pt-14 sm:px-8 lg:px-12 lg:pt-[4.25rem]">
+        <div className="mb-4 flex items-center justify-end gap-4 text-sm text-stone-500">
+          <span aria-live="polite">{filteredProducts.length} {filteredProducts.length === 1 ? "piece" : "pieces"}</span>
+          <label className="flex items-center gap-2"><ArrowDownWideNarrow size={15} aria-hidden="true"/><span className="sr-only">Sort products</span><select value={sortMode} onChange={(event) => { setSortMode(event.target.value as SortMode); setPage(1); }} className="bg-transparent py-2 text-sm text-stone-700 outline-none focus-visible:ring-2 focus-visible:ring-[#8d287b]"><option value="featured">Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>
         </div>
 
         <div className="flex items-center gap-3 border-b border-[#e2ddd5] py-3 md:hidden">
           <button type="button" onClick={(event) => { returnFocusRef.current = event.currentTarget; setFiltersOpen(true); }} className="inline-flex h-10 items-center gap-2 border border-[#d9d2c8] px-3 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d287b]"><Filter size={15} aria-hidden="true"/> Filters {hasFilters && <span className="h-1.5 w-1.5 rounded-full bg-[#8d287b]"/>}</button>
           {hasFilters && <button type="button" onClick={clearFilters} className="text-xs text-stone-500 underline underline-offset-4">Clear all</button>}
         </div>
-        <div className="hidden items-center gap-6 border-b border-[#e2ddd5] py-2 md:flex">{filterFields}{hasFilters && <button type="button" onClick={clearFilters} className="shrink-0 text-xs text-stone-500 underline underline-offset-4 hover:text-stone-900">Clear all</button>}</div>
+        <details className="group my-2 hidden md:block">
+          <summary className="cursor-pointer list-none text-right text-xs text-stone-500 underline underline-offset-4">Search and refine</summary>
+          <div className="mt-3 flex flex-wrap items-center gap-6 border-b border-[#e2ddd5] py-2">{filterFields}{hasFilters && <button type="button" onClick={clearFilters} className="shrink-0 text-xs text-stone-500 underline underline-offset-4 hover:text-stone-900">Clear all</button>}</div>
+        </details>
 
         {currentProducts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-9 pt-6 sm:gap-x-6 sm:gap-y-12 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7">
+          <div className="grid grid-cols-2 gap-4 pt-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-12">
             {currentProducts.map((product) => (
-              <article key={product.id} className="group min-w-0">
-                <div className="relative aspect-[4/5] overflow-hidden bg-[#eeeae3]">
+              <article key={product.id} className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e4e4e7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-lg">
+                <div className="relative aspect-[4/5] overflow-hidden bg-white">
                   <Link href={`/shop/${product.id}`} aria-label={`View ${product.name}`} className="absolute inset-0 z-[1] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#8d287b]">
                     <Image src={product.image} alt={product.imageAlt?.trim() || product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" loading="lazy" className="object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transition-none" />
                   </Link>
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none" />
-                  {product.featured && <span className="absolute left-2 top-2 z-[2] bg-[#f8f6f1]/95 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#5b1a68] sm:left-3 sm:top-3 sm:px-2.5">Featured</span>}
+                  {product.featured && <span className="absolute left-2 top-2 z-[2] rounded-full bg-gradient-to-r from-[#ec3d9a] to-[#9629e9] px-2.5 py-1.5 text-[10px] font-medium text-white sm:left-3 sm:top-3">Bestseller</span>}
                   {product.quantity === 0 && <span className="absolute bottom-2 left-2 z-[2] bg-[#2b1238]/90 px-2 py-1 text-[9px] font-medium uppercase tracking-[0.12em] text-white sm:bottom-3 sm:left-3">Sold out</span>}
                   {product.quantity > 0 && product.quantity <= 3 && <span className="absolute bottom-2 left-2 z-[2] bg-[#f8f6f1]/95 px-2 py-1 text-[9px] font-medium uppercase tracking-[0.1em] text-[#5b1a68] sm:bottom-3 sm:left-3">Only {product.quantity} left</span>}
                   <button type="button" onClick={() => openQuickView(product)} className="absolute bottom-2 right-2 z-[3] bg-[#f8f6f1]/95 px-2.5 py-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#2b1238] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d287b] sm:bottom-3 sm:right-3 sm:px-3 sm:text-[10px]">Quick view</button>
                 </div>
-                <div className="pt-3 sm:pt-4">
+                <div className="px-5 pb-5 pt-3 sm:px-6 sm:pb-6">
                   <p className="truncate text-[9px] uppercase tracking-[0.16em] text-stone-500 sm:text-[10px]">{product.category}</p>
-                  <Link href={`/shop/${product.id}`} className="mt-1 block"><h3 className="product-card-title font-serif text-base leading-snug text-[#2e2824] transition-colors group-hover:text-[#5b1a68] sm:text-lg">{product.name}</h3></Link>
+                  <Link href={`/shop/${product.id}`} className="mt-1 block"><h3 className="product-card-title font-sans text-base font-semibold leading-snug text-[#20202b] transition-colors group-hover:text-[#5b1a68] sm:text-lg">{product.name}</h3></Link>
                   {product.colors.length > 0 && <p className="mt-1 text-xs text-stone-500">{product.colors.length} colors available</p>}
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><p className="text-sm font-medium tabular-nums text-[#2b1238] sm:text-base">{formatMoney(product.price)}</p><span className={`text-[9px] uppercase tracking-[0.1em] ${product.quantity > 0 ? "text-stone-500" : "text-stone-400"}`}>{product.quantity > 0 ? "In stock" : "Unavailable"}</span></div>
                   <div className="mt-3 flex items-center gap-3">
@@ -293,3 +273,4 @@ export default function ShopClient({ products, categories, initialCategory = "Al
     </main>
   );
 }
+

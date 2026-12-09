@@ -19,6 +19,7 @@ export async function updateOrderStatus(id: number, status: string) {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("Invalid order id");
   const allowedTransitions: Record<string, string[]> = {
     pending: ["processing", "cancelled"],
+    inventory_review: ["processing", "cancelled"],
     processing: ["shipped", "cancelled"],
     shipped: ["delivered"],
     delivered: [],

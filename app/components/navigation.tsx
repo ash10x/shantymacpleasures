@@ -139,7 +139,7 @@ export default function Navbar() {
       >
         <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
           {/* LOGO */}
-          <Link href="/" aria-label="ShantyMac Pleasures home" className="shrink-0"><Image src="/logo/logo.png" alt="ShantyMac Pleasures" width={72} height={72} className="object-contain" /></Link>
+          <Link href="/" aria-label="ShantyMac Pleasures home" className="shrink-0"><Image src="/logo/logo.png" alt="ShantyMac Pleasures" width={72} height={72} style={{ height: "auto" }} className="object-contain" /></Link>
 
           {/* DESKTOP LINKS */}
           <div className="hidden md:flex gap-8">

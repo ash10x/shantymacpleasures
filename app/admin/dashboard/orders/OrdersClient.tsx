@@ -19,12 +19,24 @@ type Order = {
   couponCode: string | null;
   discountAmount: number;
   status: string;
+  paymentMethod: string;
+  paypalOrderId: string | null;
+  paypalCaptureId: string | null;
+  fygaroReference: string | null;
+  fygaroPaymentReference: string | null;
+  fygaroTransactionId: string | null;
+  fygaroAuthCode: string | null;
+  paymentStatus: string;
+  paymentAmount: number | null;
+  paymentCurrency: string | null;
+  paymentDate: Date | null;
   createdAt: Date | null;
 };
 
-const STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"] as const;
+const STATUSES = ["pending", "inventory_review", "processing", "shipped", "delivered", "cancelled"] as const;
 const NEXT_STATUSES: Record<string, readonly string[]> = {
   pending: ["processing", "cancelled"],
+  inventory_review: ["processing", "cancelled"],
   processing: ["shipped", "cancelled"],
   shipped: ["delivered"],
   delivered: [],
@@ -48,6 +60,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<string>("all");
+  const [paymentFilter, setPaymentFilter] = useState<string>("all");
 
   const handleStatus = (id: number, status: string) => {
     setError("");
@@ -61,7 +74,10 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
     });
   };
 
-  const visible = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  const visible = orders.filter((order) =>
+    (filter === "all" || order.status === filter) &&
+    (paymentFilter === "all" || (paymentFilter === "paid" ? order.paymentStatus === "paid" : order.paymentMethod === paymentFilter)),
+  );
 
   return (
     <div className="admin-page">
@@ -80,6 +96,12 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
             {STATUSES.map((s) => (
               <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
             ))}
+          </select>
+          <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className="admin-select" aria-label="Filter payments">
+            <option value="all">All payments</option>
+            <option value="paid">Paid</option>
+            <option value="fygaro">Fygaro</option>
+            <option value="manual">Manual</option>
           </select>
         </div>
       </div>
@@ -105,6 +127,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                   <th>Qty</th>
                   <th>Total</th>
                   <th>Coupon</th>
+                  <th>Payment</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -137,6 +160,18 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                       {order.couponCode
                         ? <span className="admin-badge admin-badge-purple">{order.couponCode}</span>
                         : <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="min-w-44 text-xs">
+                      <p className="font-medium capitalize">{order.paymentMethod === "paypal" ? "PayPal (disabled)" : order.paymentMethod === "fygaro" ? "Fygaro" : "Manual"}</p>
+                      <p className="capitalize text-slate-500">{order.paymentStatus}</p>
+                      {order.paymentAmount !== null && <p>{formatMoney(order.paymentAmount)} {order.paymentCurrency}</p>}
+                      {order.paymentDate && <p className="text-slate-500">Paid {new Date(order.paymentDate).toLocaleString()}</p>}
+                      {order.paypalOrderId && <p className="break-all font-mono text-[10px] text-slate-400">Order: {order.paypalOrderId}</p>}
+                      {order.paypalCaptureId && <p className="break-all font-mono text-[10px] text-slate-400">Capture: {order.paypalCaptureId}</p>}
+                      {order.fygaroReference && <p className="break-all font-mono text-[10px] text-slate-400">Reference: {order.fygaroReference}</p>}
+                      {order.fygaroPaymentReference && <p className="break-all font-mono text-[10px] text-slate-400">Fygaro reference: {order.fygaroPaymentReference}</p>}
+                      {order.fygaroTransactionId && <p className="break-all font-mono text-[10px] text-slate-400">Fygaro transaction: {order.fygaroTransactionId}</p>}
+                      {order.fygaroAuthCode && <p className="break-all font-mono text-[10px] text-slate-400">Auth: {order.fygaroAuthCode}</p>}
                     </td>
                     <td>
                       <div className="relative inline-flex items-center gap-1">

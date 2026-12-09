@@ -39,6 +39,23 @@ async function main() {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount integer NOT NULL DEFAULT 0`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS status varchar(50) NOT NULL DEFAULT 'pending'`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS created_at timestamp DEFAULT now()`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method varchar(30) NOT NULL DEFAULT 'manual'`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS paypal_order_id varchar(100)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS paypal_request_key varchar(80)`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS orders_paypal_request_key_unique ON orders (paypal_request_key)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS paypal_capture_id varchar(100)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS fygaro_request_key varchar(80)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS fygaro_reference varchar(40)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS fygaro_payment_reference varchar(100)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS fygaro_transaction_id varchar(100)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS fygaro_auth_code varchar(100)`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS orders_fygaro_request_key_unique ON orders (fygaro_request_key)`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS orders_fygaro_transaction_unique ON orders (fygaro_transaction_id)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status varchar(30) NOT NULL DEFAULT 'unpaid'`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_amount integer`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_currency varchar(3)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_date timestamp`;
+  await sql`CREATE INDEX IF NOT EXISTS orders_paypal_order_id_idx ON orders (paypal_order_id)`;
   // rename camelCase cols to snake_case (safe no-op if already correct)
   await sql`DO $$ BEGIN
     IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='productId') THEN

@@ -4,6 +4,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -53,8 +54,25 @@ export const orders = pgTable("orders", {
   couponCode: varchar("coupon_code", { length: 100 }),
   discountAmount: integer("discount_amount").notNull().default(0),
   status: varchar("status", { length: 50 }).notNull().default("pending"),
+  paymentMethod: varchar("payment_method", { length: 30 }).notNull().default("manual"),
+  paypalOrderId: varchar("paypal_order_id", { length: 100 }),
+  paypalRequestKey: varchar("paypal_request_key", { length: 80 }),
+  paypalCaptureId: varchar("paypal_capture_id", { length: 100 }),
+  fygaroRequestKey: varchar("fygaro_request_key", { length: 80 }),
+  fygaroReference: varchar("fygaro_reference", { length: 40 }),
+  fygaroPaymentReference: varchar("fygaro_payment_reference", { length: 100 }),
+  fygaroTransactionId: varchar("fygaro_transaction_id", { length: 100 }),
+  fygaroAuthCode: varchar("fygaro_auth_code", { length: 100 }),
+  paymentStatus: varchar("payment_status", { length: 30 }).notNull().default("unpaid"),
+  paymentAmount: integer("payment_amount"),
+  paymentCurrency: varchar("payment_currency", { length: 3 }),
+  paymentDate: timestamp("payment_date"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => [
+  uniqueIndex("orders_paypal_request_key_unique").on(table.paypalRequestKey),
+  uniqueIndex("orders_fygaro_request_key_unique").on(table.fygaroRequestKey),
+  uniqueIndex("orders_fygaro_transaction_unique").on(table.fygaroTransactionId),
+]);
 
 export const coupons = pgTable("coupons", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),

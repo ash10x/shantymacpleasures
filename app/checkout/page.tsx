@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "../context/cartContext";
 import { placeOrder, validateCoupon } from "@/server/actions/addOrder";
@@ -31,12 +31,78 @@ export default function CheckoutPage() {
   const [couponPending, startCouponTransition] = useTransition();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"manual" | "fygaro">("manual");
+  const [fygaroEnabled, setFygaroEnabled] = useState(false);
+  const [fygaroPending, setFygaroPending] = useState(false);
+  const [quote, setQuote] = useState<null | { key: string; data: { lines: Array<{ id: number; name: string; color: string; quantity: number; lineTotal: number }>; subtotal: number; discount: number; total: number } }>(null);
+  const [quoteErrorState, setQuoteError] = useState<null | { key: string; message: string }>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    void fetch("/api/fygaro/config", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result: { enabled?: boolean }) => setFygaroEnabled(result.enabled === true))
+      .catch(() => setFygaroEnabled(false));
+  }, []);
 
   const subtotal = cart.reduce(
     (s, i) => s + i.price * i.quantity,
     0,
   );
-  const grandTotal = Math.max(0, subtotal - discount);
+  const cartInput = cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color }));
+  const cartSignature = JSON.stringify(cartInput);
+  const quoteKey = JSON.stringify([cartSignature, couponCode]);
+  const currentQuote = quote?.key === quoteKey ? quote.data : null;
+  const quoteError = quoteErrorState?.key === quoteKey ? quoteErrorState.message : "";
+
+  const handleFygaroCheckout = async () => {
+    if (!formRef.current?.reportValidity()) return;
+    if (!fygaroEnabled) { setError("Fygaro checkout is not available until merchant and product approval is confirmed."); return; }
+    setError("");
+    setFygaroPending(true);
+    try {
+      const checkoutFingerprint = JSON.stringify([cartSignature, form, couponCode]);
+      const savedAttempt = sessionStorage.getItem("shantymac-fygaro-attempt");
+      let requestKey = "";
+      try {
+        const parsed = savedAttempt ? JSON.parse(savedAttempt) as { fingerprint?: string; requestKey?: string } : null;
+        if (parsed?.fingerprint === checkoutFingerprint && parsed.requestKey) requestKey = parsed.requestKey;
+      } catch { /* Replace a malformed local retry record. */ }
+      if (!requestKey) {
+        requestKey = crypto.randomUUID();
+        sessionStorage.setItem("shantymac-fygaro-attempt", JSON.stringify({ fingerprint: checkoutFingerprint, requestKey }));
+      }
+      const response = await fetch("/api/fygaro/create-checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: form.name, customerEmail: form.email, customerAddress: form.address, customerCity: form.city,
+          couponCode: couponCode || undefined, requestKey,
+          cart: cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color })),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.checkoutUrl !== "string") throw new Error(result.error ?? "Unable to start Fygaro checkout.");
+      window.location.assign(result.checkoutUrl);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to start secure checkout.");
+      setFygaroPending(false);
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!cartSignature || cartSignature === "[]") return () => controller.abort();
+    void fetch("/api/paypal/quote", {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+      body: JSON.stringify({ cart: JSON.parse(cartSignature), couponCode: couponCode || undefined }),
+    }).then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Could not calculate your order.");
+      setQuote({ key: quoteKey, data: result });
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setQuoteError({ key: quoteKey, message: reason instanceof Error ? reason.message : "Could not calculate your order." });
+    });
+    return () => controller.abort();
+  }, [cartSignature, couponCode, quoteKey]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -102,7 +168,7 @@ export default function CheckoutPage() {
         >
           <h2 className="text-2xl font-semibold mb-6">Checkout Details</h2>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
             <input
               type="text"
               name="name"
@@ -184,13 +250,27 @@ export default function CheckoutPage() {
               )}
             </div>
 
+            <fieldset className="space-y-3">
+              <legend className="text-xs font-semibold uppercase tracking-wide text-black/50">Payment method</legend>
+              <label className={`flex items-center gap-3 rounded-xl border p-4 transition ${fygaroEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${paymentMethod === "fygaro" ? "border-pink-500 bg-pink-50/40" : "border-black/10 bg-white/50"}`}>
+                <input type="radio" name="paymentMethod" value="fygaro" disabled={!fygaroEnabled} checked={paymentMethod === "fygaro"} onChange={() => setPaymentMethod("fygaro")} />
+                <span className="text-sm font-semibold">Fygaro secure checkout</span>
+                <span className="text-sm text-black/60">{fygaroEnabled ? "Continue to hosted payment" : "Unavailable pending merchant approval"}</span>
+              </label>
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${paymentMethod === "manual" ? "border-pink-500 bg-pink-50/40" : "border-black/10 bg-white/50"}`}>
+                <input type="radio" name="paymentMethod" value="manual" checked={paymentMethod === "manual"} onChange={() => setPaymentMethod("manual")} />
+                <span className="text-sm font-semibold">Request order</span>
+                <span className="text-sm text-black/60">Arrange payment after review</span>
+              </label>
+            </fieldset>
+
             {error && (
               <p className="text-sm text-red-500 flex items-center gap-2">
                 <AlertCircle size={15} /> {error}
               </p>
             )}
 
-            <motion.button
+            {paymentMethod === "manual" && <motion.button
               whileTap={{ scale: 0.96 }}
               whileHover={{ scale: 1.03 }}
               type="submit"
@@ -199,9 +279,14 @@ export default function CheckoutPage() {
             >
               {isPending && <Loader2 size={16} className="animate-spin" />}
               {isPending ? "Placing order…" : "Complete Order"}
-            </motion.button>
-
-            <p className="text-xs text-black/50 text-center mt-2">Order requests are reviewed before payment is arranged.</p>
+            </motion.button>}
+            {paymentMethod === "fygaro" && <div className="space-y-2">
+              <motion.button type="button" onClick={handleFygaroCheckout} disabled={!fygaroEnabled || fygaroPending || cart.length === 0} whileTap={{ scale: 0.97 }} className="w-full rounded-lg bg-linear-to-r from-pink-500 to-purple-600 px-4 py-3 text-white shadow-md disabled:opacity-60">
+                {fygaroPending ? "Preparing secure checkout…" : "Continue to Fygaro"}
+              </motion.button>
+              <p className="text-xs text-center text-black/50">Payment is completed on Fygaro’s secure hosted checkout. The order is confirmed after its signed payment notification is verified.</p>
+            </div>}
+            {paymentMethod === "manual" && <p className="text-xs text-black/50 text-center mt-2">Order requests are reviewed before payment is arranged.</p>}
           </form>
         </motion.div>
 
@@ -217,30 +302,30 @@ export default function CheckoutPage() {
             <p className="text-black/60">Your cart is empty.</p>
           ) : (
             <div className="space-y-4">
-              {cart.map((item) => (
-                <div key={item.key} className="flex justify-between text-sm">
+              {(currentQuote?.lines ?? cart.map((item) => ({ ...item, lineTotal: item.price * item.quantity }))).map((item, index) => (
+                <div key={`${item.id}:${item.color}:${index}`} className="flex justify-between text-sm">
                   <span>
                     {item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}
                   </span>
                   <span>
-                    {formatMoney(item.price * item.quantity)}
+                    {formatMoney(item.lineTotal)}
                   </span>
                 </div>
               ))}
               <div className="border-t pt-4 space-y-2">
                 <div className="flex justify-between text-sm text-black/60">
                   <span>Subtotal</span>
-                  <span>{formatMoney(subtotal)}</span>
+                  <span>{formatMoney(currentQuote?.subtotal ?? subtotal)}</span>
                 </div>
-                {discount > 0 && (
+                {(currentQuote?.discount ?? discount) > 0 && (
                   <div className="flex justify-between text-sm text-green-600 font-medium">
                     <span>Discount</span>
-                    <span>−{formatMoney(discount)}</span>
+                    <span>−{formatMoney(currentQuote?.discount ?? discount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-semibold text-lg">
                   <span>Total</span>
-                  <span>{formatMoney(grandTotal)}</span>
+                  <span>{currentQuote ? formatMoney(currentQuote.total) : quoteError || "Updating…"}</span>
                 </div>
               </div>
             </div>
