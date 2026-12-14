@@ -205,7 +205,9 @@ export default function Navbar() {
             </button>
 
             <div ref={searchRef} className="w-full max-w-2xl">
+              <label htmlFor="site-product-search" className="sr-only">Search products</label>
               <input
+                id="site-product-search"
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

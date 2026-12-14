@@ -21,6 +21,21 @@ export const metadata: Metadata = {
   },
 };
 
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "ShantyMac Pleasures",
+  url: "https://www.shantymacpleasures.com",
+  logo: "https://www.shantymacpleasures.com/logo/logo.png",
+  email: "shantymacpleasures@yahoo.com",
+  telephone: "+18763121862",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Montego Bay",
+    addressCountry: "JM",
+  },
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -29,6 +44,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema).replace(/</g, "\\u003c"),
+          }}
+        />
         <CartProvider>
           <PublicShell>{children}</PublicShell>
         </CartProvider>

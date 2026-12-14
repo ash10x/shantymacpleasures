@@ -19,7 +19,7 @@ export function checkRateLimit(request: Request, bucket: string, limit: number, 
   }
   if (entry.count >= limit) {
     const retryAfter = Math.max(1, Math.ceil((windowMs - (now - entry.startedAt)) / 1000));
-    return Response.json({ error: "Too many checkout attempts. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(retryAfter) } });
+    return Response.json({ error: "Too many requests. Please wait and try again." }, { status: 429, headers: { "Retry-After": String(retryAfter) } });
   }
   entry.count += 1;
   return null;

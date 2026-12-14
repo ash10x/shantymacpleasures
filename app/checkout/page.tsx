@@ -169,7 +169,9 @@ export default function CheckoutPage() {
           <h2 className="text-2xl font-semibold mb-6">Checkout Details</h2>
 
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
+            <label htmlFor="checkout-name" className="sr-only">Full name</label>
             <input
+              id="checkout-name"
               type="text"
               name="name"
               placeholder="Full Name"
@@ -178,7 +180,9 @@ export default function CheckoutPage() {
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
             />
+            <label htmlFor="checkout-email" className="sr-only">Email address</label>
             <input
+              id="checkout-email"
               type="email"
               name="email"
               placeholder="Email Address"
@@ -187,7 +191,9 @@ export default function CheckoutPage() {
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
             />
+            <label htmlFor="checkout-address" className="sr-only">Shipping address</label>
             <input
+              id="checkout-address"
               type="text"
               name="address"
               placeholder="Shipping Address"
@@ -196,7 +202,9 @@ export default function CheckoutPage() {
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
             />
+            <label htmlFor="checkout-city" className="sr-only">City</label>
             <input
+              id="checkout-city"
               type="text"
               name="city"
               placeholder="City"
@@ -212,7 +220,9 @@ export default function CheckoutPage() {
                 <Tag size={13} /> Discount Code
               </label>
               <div className="flex gap-2">
+                <label htmlFor="checkout-coupon" className="sr-only">Discount code</label>
                 <input
+                  id="checkout-coupon"
                   type="text"
                   value={couponCode}
                   onChange={(e) => {
@@ -265,7 +275,7 @@ export default function CheckoutPage() {
             </fieldset>
 
             {error && (
-              <p className="text-sm text-red-500 flex items-center gap-2">
+              <p role="alert" className="text-sm text-red-500 flex items-center gap-2">
                 <AlertCircle size={15} /> {error}
               </p>
             )}

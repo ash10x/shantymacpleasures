@@ -4,12 +4,15 @@ import bcrypt from "bcryptjs";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import db from "@/server/index";
 import { users, passwordResetTokens } from "@/server/schema";
+import { checkRateLimit } from "@/server/lib/rateLimit";
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
 export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, "admin-password-reset-complete", 10, 15 * 60_000);
+  if (limited) return limited;
   try {
     const { token, password } = await req.json();
 

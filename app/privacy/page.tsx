@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Privacy Policy | ShantyMac Pleasures", description: "How ShantyMac Pleasures handles customer information." };
+export const metadata: Metadata = { title: "Privacy Policy", description: "Learn how ShantyMac Pleasures handles order, contact, and newsletter information.", alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   return <main className="mx-auto max-w-4xl px-6 py-32"><h1 className="text-4xl font-semibold">Privacy Policy</h1><p className="mt-3 text-sm text-black/60">Last reviewed: November 17, 2026. This draft describes the information visible from the current website implementation. Please confirm the marked business decisions before publication as final legal terms.</p>

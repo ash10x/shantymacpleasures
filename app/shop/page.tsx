@@ -2,7 +2,7 @@ import { getProducts } from "@/server/actions/getProducts";
 import ShopClient from "./ShopClient";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Shop Intimate Products", description: "Browse the ShantyMac Pleasures collection in Montego Bay, Jamaica." };
+export const metadata: Metadata = { title: "Shop Intimate Products", description: "Browse the ShantyMac Pleasures collection of intimate wellness products in Montego Bay, Jamaica.", alternates: { canonical: "/shop" } };
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
   const params = await searchParams;

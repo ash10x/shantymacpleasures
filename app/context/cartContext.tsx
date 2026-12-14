@@ -33,11 +33,34 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const storedCart = localStorage.getItem("cart");
       if (storedCart) {
-        const saved = JSON.parse(storedCart) as Array<Partial<CartItem> & Pick<CartItem, "id" | "name" | "price" | "image" | "quantity">>;
-        setCart(saved.map((item) => {
-          const color = item.color ?? "";
-          return { ...item, color, key: `${item.id}:${color}` } as CartItem;
-        }));
+        const saved: unknown = JSON.parse(storedCart);
+        if (Array.isArray(saved)) {
+          const validItems = saved.filter((item): item is Omit<CartItem, "key"> & { key?: string } =>
+            item !== null && typeof item === "object" &&
+            Number.isSafeInteger(item.id) && item.id > 0 &&
+            typeof item.name === "string" && item.name.length <= 255 &&
+            Number.isSafeInteger(item.price) && item.price >= 0 &&
+            typeof item.image === "string" && item.image.length <= 2048 &&
+            Number.isSafeInteger(item.quantity) && item.quantity > 0 && item.quantity <= 99 &&
+            (item.color === undefined || (typeof item.color === "string" && item.color.length <= 80))
+          );
+          const uniqueItems = new Map<string, CartItem>();
+          for (const item of validItems) {
+            const color = item.color ?? "";
+            const key = `${item.id}:${color}`;
+            const previous = uniqueItems.get(key);
+            uniqueItems.set(key, {
+              id: item.id,
+              name: item.name,
+              price: item.price,
+              image: item.image,
+              color,
+              key,
+              quantity: Math.min(99, (previous?.quantity ?? 0) + item.quantity),
+            });
+          }
+          setCart([...uniqueItems.values()]);
+        }
       }
     } catch (err) {
       console.error("Failed to load cart:", err);
@@ -84,7 +107,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const increaseQty = (key: string) => {
     setCart((prev) =>
       prev.map((item) =>
-        item.key === key ? { ...item, quantity: item.quantity + 1 } : item,
+        item.key === key ? { ...item, quantity: Math.min(99, item.quantity + 1) } : item,
       ),
     );
   };

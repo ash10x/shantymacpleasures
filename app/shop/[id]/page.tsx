@@ -8,9 +8,11 @@ import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const product = await getProductById(Number(id));
+  const productId = Number(id);
+  if (!Number.isSafeInteger(productId) || productId < 1) return { title: "Product not found", robots: { index: false, follow: false } };
+  const product = await getProductById(productId);
   if (!product) return { title: "Product not found" };
-  return { title: product.name, description: product.description, openGraph: { title: product.name, description: product.description, images: [product.image], type: "website" } };
+  return { title: product.name, description: product.description, alternates: { canonical: `/shop/${product.id}` }, openGraph: { title: product.name, description: product.description, images: [product.image], type: "website" } };
 }
 
 export default async function ProductPage({
@@ -19,12 +21,43 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = await getProductById(Number(id));
+  const productId = Number(id);
+  if (!Number.isSafeInteger(productId) || productId < 1) notFound();
+  const product = await getProductById(productId);
 
   if (!product) notFound();
 
+  const productSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    image: product.image,
+    category: product.category,
+    sku: String(product.id),
+    offers: {
+      "@type": "Offer",
+      url: `https://www.shantymacpleasures.com/shop/${product.id}`,
+      priceCurrency: "JMD",
+      price: product.price.toFixed(0),
+      availability: product.quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+  };
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.shantymacpleasures.com/" },
+      { "@type": "ListItem", position: 2, name: "Shop", item: "https://www.shantymacpleasures.com/shop" },
+      { "@type": "ListItem", position: 3, name: product.name, item: `https://www.shantymacpleasures.com/shop/${product.id}` },
+    ],
+  };
+
   return (
     <div className="relative max-w-5xl mx-auto px-6 py-36">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c") }} />
       {/* Back link */}
       <Link
         href="/shop"

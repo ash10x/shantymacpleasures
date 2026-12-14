@@ -7,7 +7,6 @@ import { useState } from "react";
 import type { products } from "@/server/schema";
 import { formatMoney } from "@/server/lib/money";
 import { useCart } from "@/app/context/cartContext";
-import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 type Product = typeof products.$inferSelect;
 type Category = { name: string; image: string; alt: string };
@@ -86,7 +85,7 @@ export default function HomeClient({ featuredProducts, newArrivals, categories }
     </section>
 
     <section className="flex min-h-[610px] flex-col items-center justify-center bg-white px-6 py-28 text-center">
-      <motion.h2 {...reveal} className="max-w-5xl text-4xl font-bold leading-tight text-black sm:text-5xl lg:text-6xl">Discover What You've Been Missing</motion.h2>
+      <motion.h2 {...reveal} className="max-w-5xl text-4xl font-bold leading-tight text-black sm:text-5xl lg:text-6xl">Discover What You&apos;ve Been Missing</motion.h2>
       <Link href="/shop" className="mt-12 inline-flex min-h-[70px] items-center rounded-full bg-gradient-to-r from-[#ec319f] to-[#9b20ed] px-12 text-lg font-medium text-white shadow-lg transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9228e7]">Start Exploring</Link>
     </section>
   </main>;

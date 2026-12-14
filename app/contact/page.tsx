@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { addMessage } from "@/server/actions/addMessage";
 
@@ -9,11 +9,6 @@ type SubmitState = "idle" | "loading" | "success" | "error";
 export default function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [submitted, setSubmitted] = useState<SubmitState>("idle");
-  const nameInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    nameInputRef.current?.focus();
-  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -132,7 +127,7 @@ export default function ContactPage() {
                 exit={{ opacity: 0 }}
                 className="text-center"
               >
-                <p className="text-green-500 text-lg font-semibold">
+                <p role="status" className="text-green-500 text-lg font-semibold">
                   ✓ Message sent successfully
                 </p>
                 <p className="text-sm text-black/60 mt-2">
@@ -148,6 +143,7 @@ export default function ContactPage() {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
+                role="alert"
                 className="text-center text-red-500"
               >
                 ⚠️ Failed to send message. Please try again.
@@ -176,9 +172,9 @@ export default function ContactPage() {
                 className="space-y-6"
               >
                 <div>
-                  <label className="block mb-2 text-sm">Name</label>
+                  <label htmlFor="contact-name" className="block mb-2 text-sm">Name</label>
                   <input
-                    ref={nameInputRef}
+                    id="contact-name"
                     type="text"
                     name="name"
                     value={form.name}
@@ -189,8 +185,9 @@ export default function ContactPage() {
                 </div>
 
                 <div>
-                  <label className="block mb-2 text-sm">Email</label>
+                  <label htmlFor="contact-email" className="block mb-2 text-sm">Email</label>
                   <input
+                    id="contact-email"
                     type="email"
                     name="email"
                     value={form.email}
@@ -201,8 +198,9 @@ export default function ContactPage() {
                 </div>
 
                 <div>
-                  <label className="block mb-2 text-sm">Message</label>
+                  <label htmlFor="contact-message" className="block mb-2 text-sm">Message</label>
                   <textarea
+                    id="contact-message"
                     name="message"
                     value={form.message}
                     onChange={handleChange}
