@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCart } from "../context/cartContext";
 import { placeOrder, validateCoupon } from "@/server/actions/addOrder";
 import { motion } from "framer-motion";
@@ -273,6 +274,10 @@ export default function CheckoutPage() {
                 <span className="text-sm text-black/60">Arrange payment after review</span>
               </label>
             </fieldset>
+
+            <p className="text-xs leading-5 text-black/55">
+              Shipping and taxes are not calculated here. Review our <Link className="underline underline-offset-2" href="/shipping">shipping and returns information</Link> and <Link className="underline underline-offset-2" href="/terms">terms</Link>; final charges are confirmed before payment.
+            </p>
 
             {error && (
               <p role="alert" className="text-sm text-red-500 flex items-center gap-2">

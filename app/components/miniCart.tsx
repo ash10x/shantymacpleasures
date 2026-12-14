@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/app/context/cartContext";
 import Link from "next/link";
-import Image from "next/image";
+import CatalogImage from "./CatalogImage";
 import { formatMoney } from "@/server/lib/money";
 
 export default function MiniCart({
@@ -31,17 +31,22 @@ export default function MiniCart({
           {/* DRAWER */}
           <motion.div
             className="fixed right-0 top-0 h-full w-80 bg-white z-50 p-6 flex flex-col shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mini-cart-title"
             initial={{ x: 320 }}
             animate={{ x: 0 }}
             exit={{ x: 320 }}
           >
             {/* HEADER */}
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-lg font-semibold">Your Cart</h2>
+              <h2 id="mini-cart-title" className="text-lg font-semibold">Your Cart</h2>
 
               {/* ❌ CLOSE BUTTON */}
               <button
+                type="button"
                 onClick={onClose}
+                aria-label="Close shopping cart"
                 className="text-xl hover:text-pink-500 transition"
               >
                 ✕
@@ -57,12 +62,11 @@ export default function MiniCart({
               ) : (
                 cart.map((item) => (
                   <div key={item.key} className="flex gap-3 border-b pb-4">
-                    <Image
+                    <CatalogImage
                       src={item.image}
                       alt={item.name}
                       width={64}
                       height={64}
-                      unoptimized
                       className="w-16 h-16 rounded-lg object-cover"
                     />
 
@@ -114,13 +118,14 @@ export default function MiniCart({
               </div>
 
               {/* CHECKOUT */}
-              <Link href="/checkout">
-                <button
-                  onClick={onClose}
-                  className="w-full bg-linear-to-r from-pink-500 to-purple-600 text-white py-3 rounded-lg shadow-md hover:shadow-pink-200/40 transition"
-                >
-                  Checkout
-                </button>
+              <Link
+                href="/checkout"
+                onClick={onClose}
+                aria-disabled={cart.length === 0}
+                tabIndex={cart.length === 0 ? -1 : undefined}
+                className={`block w-full rounded-lg bg-linear-to-r from-pink-500 to-purple-600 py-3 text-center text-white shadow-md transition hover:shadow-pink-200/40 ${cart.length === 0 ? "pointer-events-none opacity-50" : ""}`}
+              >
+                Checkout
               </Link>
 
               {/* TRUST */}

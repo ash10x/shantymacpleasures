@@ -19,14 +19,14 @@ type Order = {
   couponCode: string | null;
   discountAmount: number;
   status: string;
-  paymentMethod: string;
+  paymentMethod: string | null;
   paypalOrderId: string | null;
   paypalCaptureId: string | null;
   fygaroReference: string | null;
   fygaroPaymentReference: string | null;
   fygaroTransactionId: string | null;
   fygaroAuthCode: string | null;
-  paymentStatus: string;
+  paymentStatus: string | null;
   paymentAmount: number | null;
   paymentCurrency: string | null;
   paymentDate: Date | null;
@@ -163,7 +163,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                     </td>
                     <td className="min-w-44 text-xs">
                       <p className="font-medium capitalize">{order.paymentMethod === "paypal" ? "PayPal (disabled)" : order.paymentMethod === "fygaro" ? "Fygaro" : "Manual"}</p>
-                      <p className="capitalize text-slate-500">{order.paymentStatus}</p>
+                      <p className="capitalize text-slate-500">{order.paymentStatus ?? "Unknown (legacy)"}</p>
                       {order.paymentAmount !== null && <p>{formatMoney(order.paymentAmount)} {order.paymentCurrency}</p>}
                       {order.paymentDate && <p className="text-slate-500">Paid {new Date(order.paymentDate).toLocaleString()}</p>}
                       {order.paypalOrderId && <p className="break-all font-mono text-[10px] text-slate-400">Order: {order.paypalOrderId}</p>}

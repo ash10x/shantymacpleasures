@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import Image from "next/image";
+import CatalogImage from "@/app/components/CatalogImage";
 import Link from "next/link";
 import { ArrowDownWideNarrow, Check, Filter, Search, X } from "lucide-react";
 import { useCart } from "../context/cartContext";
@@ -208,7 +208,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
               <article key={product.id} className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e4e4e7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-lg">
                 <div className="relative aspect-[4/5] overflow-hidden bg-white">
                   <Link href={`/shop/${product.id}`} aria-label={`View ${product.name}`} className="absolute inset-0 z-[1] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#8d287b]">
-                    <Image src={product.image} alt={product.imageAlt?.trim() || product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" loading="lazy" className="object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transition-none" />
+                    <CatalogImage src={product.image} alt={product.imageAlt?.trim() || product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transition-none" />
                   </Link>
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none" />
                   {product.featured && <span className="absolute left-2 top-2 z-[2] rounded-full bg-gradient-to-r from-[#ec3d9a] to-[#9629e9] px-2.5 py-1.5 text-[10px] font-medium text-white sm:left-3 sm:top-3">Bestseller</span>}
@@ -259,7 +259,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
         {quickView && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickView(null); }}>
           <motion.section data-shop-dialog role="dialog" aria-modal="true" aria-labelledby="quick-view-title" initial={{ opacity: 0, y: reduceMotion ? 0 : 14, scale: reduceMotion ? 1 : 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: reduceMotion ? 0 : 10 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto bg-[#f8f6f1] md:grid-cols-2">
             <button ref={closeQuickViewRef} type="button" onClick={() => setQuickView(null)} aria-label="Close quick view" className="absolute right-3 top-3 z-10 bg-[#f8f6f1]/90 p-2 text-[#2b1238] focus-visible:outline-2 focus-visible:outline-[#8d287b]"><X size={20}/></button>
-            <div className="relative min-h-64 bg-[#eeeae3] sm:min-h-80 md:min-h-[520px]"><Image src={quickView.image} alt={quickView.imageAlt?.trim() || quickView.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-8"/></div>
+            <div className="relative min-h-64 bg-[#eeeae3] sm:min-h-80 md:min-h-[520px]"><CatalogImage src={quickView.image} alt={quickView.imageAlt?.trim() || quickView.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-8"/></div>
             <div className="flex flex-col p-6 sm:p-9 md:justify-center md:p-12"><p className="text-[10px] uppercase tracking-[0.2em] text-[#8d287b]">{quickView.category}</p><h2 id="quick-view-title" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">{quickView.name}</h2><p className="mt-4 text-lg tabular-nums">{formatMoney(quickView.price)}</p><p className="mt-5 line-clamp-5 text-sm leading-7 text-stone-600">{quickView.description}</p>
               {quickView.colors.length > 0 && <label className="mt-5 block text-xs uppercase tracking-[0.12em] text-stone-600">Choose a color<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} className="mt-2 h-11 w-full border border-[#d9d2c8] bg-transparent px-3 text-sm normal-case tracking-normal text-[#2b1238]"><option value="">Select a color</option>{quickView.colors.map((color) => <option key={color} value={color}>{color}</option>)}</select></label>}
               <p className={`mt-4 text-xs uppercase tracking-[0.12em] ${quickView.quantity > 0 ? "text-stone-500" : "text-[#5b1a68]"}`}>{quickView.quantity > 0 ? `${quickView.quantity} available` : "Currently unavailable"}</p>

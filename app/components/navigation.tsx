@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, Search, Menu, X, ShieldCheck } from "lucide-react";
 import MiniCart from "./miniCart";
+import CatalogImage from "./CatalogImage";
 import { useCart } from "@/app/context/cartContext";
 import { searchProducts } from "@/server/actions/getProducts";
 import { formatMoney } from "@/server/lib/money";
@@ -192,19 +193,25 @@ export default function Navbar() {
       <AnimatePresence>
         {searchOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-search-title"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-white/90 backdrop-blur-2xl flex justify-center pt-32 px-4 z-50"
           >
             <button
+              type="button"
               onClick={() => setSearchOpen(false)}
+              aria-label="Close product search"
               className="absolute top-6 right-6 p-2 rounded-full bg-black/10 hover:bg-black/20 transition"
             >
               <X size={22} />
             </button>
 
             <div ref={searchRef} className="w-full max-w-2xl">
+              <h2 id="product-search-title" className="sr-only">Search the product catalog</h2>
               <label htmlFor="site-product-search" className="sr-only">Search products</label>
               <input
                 id="site-product-search"
@@ -236,11 +243,10 @@ export default function Navbar() {
                   >
                     {/* Thumbnail */}
                     <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[#faeaf3] shrink-0">
-                      <Image
+                      <CatalogImage
                         src={item.image}
                         alt={item.name}
                         fill
-                        unoptimized
                         className="object-contain p-1"
                       />
                     </div>
@@ -264,12 +270,18 @@ export default function Navbar() {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-navigation-title"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             className="fixed right-0 top-0 h-full w-2/3 bg-white p-6 z-50"
           >
-            <X onClick={() => setMenuOpen(false)} />
+            <div className="flex items-center justify-between">
+              <h2 id="mobile-navigation-title" className="text-lg font-semibold">Menu</h2>
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation menu" className="rounded-full p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#662071]"><X aria-hidden="true" /></button>
+            </div>
 
             <div className="mt-10 flex flex-col gap-6 text-lg font-medium">
               {navLinks.map((link) => (

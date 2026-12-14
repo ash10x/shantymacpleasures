@@ -26,12 +26,14 @@ function validateProduct(input: Partial<ProductInput>, partial = false) {
     if (value !== undefined && (typeof value !== "string" || value.length > max || (key !== "imageAlt" && !value.trim()))) throw new Error(`${key} is invalid`);
   }
   if (input.image !== undefined) {
-    if (typeof input.image !== "string" || input.image.length > 2048 || input.image !== input.image.trim()) throw new Error("Image must be a valid HTTPS URL up to 2,048 characters");
-    try {
-      const imageUrl = new URL(input.image);
-      if (imageUrl.protocol !== "https:" || !imageUrl.hostname || imageUrl.username || imageUrl.password) throw new Error();
-    } catch {
-      throw new Error("Image must be a valid HTTPS URL");
+    if (typeof input.image !== "string" || input.image.length > 2048 || input.image !== input.image.trim()) throw new Error("Image must be a valid HTTPS URL or a local product asset path");
+    if (!/^\/products\/[a-z0-9._-]+\.(?:jpe?g|png|webp|avif)$/i.test(input.image)) {
+      try {
+        const imageUrl = new URL(input.image);
+        if (imageUrl.protocol !== "https:" || !imageUrl.hostname || imageUrl.username || imageUrl.password) throw new Error();
+      } catch {
+        throw new Error("Image must be a valid HTTPS URL or a local product asset path");
+      }
     }
   }
   if (input.colors !== undefined && (!Array.isArray(input.colors) || input.colors.length > 20 || input.colors.some((color) => typeof color !== "string" || !color.trim() || color.trim().length > 80) || new Set(input.colors.map((color) => color.trim().toLocaleLowerCase())).size !== input.colors.length)) throw new Error("Colors must be a list of up to 20 unique names, each 1–80 characters");

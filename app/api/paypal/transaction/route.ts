@@ -27,19 +27,15 @@ export async function GET(request: Request) {
   const productRows = await db.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, orderIds));
   const names = new Map(productRows.map((product) => [product.id, product.name]));
   const orderId = rows[0].paypalOrderId;
-  let paypal: { status: string; captureId: string | null; amount: string | null; currency: string | null; paidAt: string | null } | null = null;
+  let paypal: { status: string | null } | null = null;
   if (orderId) {
-    paypal = { status: rows[0].paymentStatus === "paid" ? "COMPLETED" : rows[0].paymentStatus, captureId: rows[0].paypalCaptureId, amount: null, currency: "JMD", paidAt: null };
+    paypal = { status: rows[0].paymentStatus === "paid" ? "COMPLETED" : rows[0].paymentStatus };
     try {
       const details = await paypalRequest<OrderDetails>(`/v2/checkout/orders/${encodeURIComponent(orderId)}`);
       const purchase = details.purchase_units?.[0];
       const capture = purchase?.payments?.captures?.[0];
       paypal = {
         status: capture?.status ?? details.status,
-        captureId: capture?.id ?? rows[0].paypalCaptureId,
-        amount: capture?.amount.value ?? purchase?.amount?.value ?? null,
-        currency: capture?.amount.currency_code ?? purchase?.amount?.currency_code ?? "JMD",
-        paidAt: capture?.create_time ?? null,
       };
     } catch (error) {
       console.warn("PayPal transaction lookup unavailable; using verified local payment record", error);

@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { products } from "@/server/schema";
 import { formatMoney } from "@/server/lib/money";
 import { useCart } from "@/app/context/cartContext";
+import CatalogImage from "@/app/components/CatalogImage";
 
 type Product = typeof products.$inferSelect;
 type Category = { name: string; image: string; alt: string };
@@ -37,13 +38,13 @@ export default function HomeClient({ featuredProducts, newArrivals, categories }
       </motion.div>
     </section>
     {featuredProducts.length > 0 && <section className="mx-auto max-w-[1380px] px-6 pb-20 pt-24 md:px-10 md:pb-28 md:pt-28">
-      <motion.h2 {...reveal} className="mb-14 text-3xl font-bold text-black sm:text-4xl">Bestsellers</motion.h2>
+      <motion.h2 {...reveal} className="mb-14 text-3xl font-bold text-black sm:text-4xl">Featured Products</motion.h2>
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-12">
-        {featuredProducts.slice(0, 3).map((product, index) => <motion.article key={product.id} {...reveal} className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e3e3e3] bg-white shadow-sm transition-shadow hover:shadow-lg">
+        {featuredProducts.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e3e3e3] bg-white shadow-sm transition-shadow hover:shadow-lg">
           <Link href={`/shop/${product.id}`} className="block">
             <div className="relative aspect-[4/5] overflow-hidden bg-white">
-              <Image src={product.image} alt={product.imageAlt || product.name} fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-7 transition-transform duration-500 group-hover:scale-[1.03]" />
-              {index !== 1 && <span className="absolute left-4 top-4 rounded-full bg-[#ec319f] px-3 py-1.5 text-xs text-white">{index === 0 ? "Bestseller" : "Trending"}</span>}
+              <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-7 transition-transform duration-500 group-hover:scale-[1.03]" />
+              {(product.bestseller || product.featured) && <span className="absolute left-4 top-4 rounded-full bg-[#ec319f] px-3 py-1.5 text-xs text-white">{product.bestseller ? "Bestseller" : "Featured"}</span>}
               {product.quantity <= 0 && <span className="absolute bottom-4 left-4 rounded-full bg-black/80 px-3 py-1.5 text-xs text-white">Sold out</span>}
             </div>
             <div className="px-5 pb-2 pt-4"><h3 className="truncate text-lg font-bold text-[#171717]">{product.name}</h3><p className="mt-1 text-base text-[#4b4b4b]">{formatMoney(product.price)}</p></div>
@@ -52,12 +53,17 @@ export default function HomeClient({ featuredProducts, newArrivals, categories }
         </motion.article>)}
       </div>
     </section>}
+    {featuredProducts.length === 0 && <section className="mx-auto max-w-[1380px] px-6 py-20 text-center md:px-10">
+      <h2 className="text-3xl font-bold text-black sm:text-4xl">Featured Products</h2>
+      <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-[#5d5961]">No products are currently available. Contact us for assistance or browse the full collection.</p>
+      <Link href="/shop" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#2b1238] px-6 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d287b]">Browse the collection</Link>
+    </section>}
     {newArrivals.length > 0 && <section className="bg-[#fff7fc] px-6 py-20 md:py-24">
       <div className="mx-auto max-w-[1380px] md:px-4">
         <div className="mb-12 flex flex-wrap items-end justify-between gap-5"><h2 className="text-3xl font-bold text-black sm:text-4xl">New Arrivals</h2><Link href="/shop" className="text-sm font-medium text-[#8d287b] underline underline-offset-4">Shop all new arrivals</Link></div>
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-12">
           {newArrivals.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="group min-w-0 overflow-hidden rounded-[20px] border border-[#e3e3e3] bg-white shadow-sm transition-shadow hover:shadow-lg">
-            <Link href={`/shop/${product.id}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-white"><Image src={product.image} alt={product.imageAlt || product.name} fill unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-7 transition-transform duration-500 group-hover:scale-[1.03]" />{product.quantity <= 0 && <span className="absolute bottom-4 left-4 rounded-full bg-black/80 px-3 py-1.5 text-xs text-white">Sold out</span>}</div><div className="px-5 pb-2 pt-4"><h3 className="truncate text-lg font-bold text-[#171717]">{product.name}</h3><p className="mt-1 text-base text-[#4b4b4b]">{formatMoney(product.price)}</p></div></Link>
+            <Link href={`/shop/${product.id}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-white"><CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-7 transition-transform duration-500 group-hover:scale-[1.03]" />{product.quantity <= 0 && <span className="absolute bottom-4 left-4 rounded-full bg-black/80 px-3 py-1.5 text-xs text-white">Sold out</span>}</div><div className="px-5 pb-2 pt-4"><h3 className="truncate text-lg font-bold text-[#171717]">{product.name}</h3><p className="mt-1 text-base text-[#4b4b4b]">{formatMoney(product.price)}</p></div></Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="mx-5 mb-5 mt-3 flex min-h-12 items-center justify-center rounded-lg bg-gradient-to-r from-[#ec319f] to-[#9b20ed] text-sm font-semibold text-white">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="mx-5 mb-5 mt-3 flex min-h-12 w-[calc(100%-2.5rem)] items-center justify-center rounded-lg bg-gradient-to-r from-[#ec319f] to-[#9b20ed] text-sm font-semibold text-white disabled:opacity-50">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
           </motion.article>)}
         </div>
@@ -65,7 +71,7 @@ export default function HomeClient({ featuredProducts, newArrivals, categories }
     </section>}
     {categories.length > 0 && <section className="mx-auto max-w-[1380px] px-6 py-20 md:px-10 md:py-24">
       <div className="mb-12 flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b32c9e]">Explore the collection</p><h2 className="mt-2 text-3xl font-bold text-black sm:text-4xl">Shop by Category</h2></div><Link href="/shop" className="text-sm font-medium text-[#8d287b] underline underline-offset-4">View all categories</Link></div>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{categories.slice(0, 8).map((category) => <motion.div key={category.name} {...reveal}><Link href={`/shop?category=${encodeURIComponent(category.name)}`} className="group block overflow-hidden rounded-[20px] border border-[#e8e3e8] bg-white shadow-sm"><div className="relative aspect-[4/5] overflow-hidden bg-[#f8f4f7]"><Image src={category.image} alt={category.alt} fill unoptimized sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" /><div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" /><h3 className="absolute bottom-5 left-5 right-4 text-xl font-bold text-white sm:text-2xl">{category.name}</h3></div></Link></motion.div>)}</div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{categories.slice(0, 8).map((category) => <motion.div key={category.name} {...reveal}><Link href={`/shop?category=${encodeURIComponent(category.name)}`} className="group block overflow-hidden rounded-[20px] border border-[#e8e3e8] bg-white shadow-sm"><div className="relative aspect-[4/5] overflow-hidden bg-[#f8f4f7]"><CatalogImage src={category.image} alt={category.alt} fill sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" /><div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" /><h3 className="absolute bottom-5 left-5 right-4 text-xl font-bold text-white sm:text-2xl">{category.name}</h3></div></Link></motion.div>)}</div>
     </section>}
     <section className="bg-gradient-to-br from-[#fff7fc] to-[#f8f0ff] px-6 py-24 md:py-32">
       <div className="mx-auto max-w-5xl">

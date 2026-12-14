@@ -11,9 +11,7 @@ export async function GET(request: Request) {
   const names = new Map(productRows.map((product) => [product.id, product.name]));
   return Response.json({
     status: rows.every((row) => row.paymentStatus === "paid") ? "paid" : rows[0].paymentStatus,
-    orderIds: rows.map((row) => row.id), email: rows[0].customerEmail,
-    transactionId: rows[0].fygaroTransactionId,
-    paymentReference: rows[0].fygaroPaymentReference,
+    orderIds: rows.map((row) => row.id),
     total: rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount,
     items: rows.map((row) => ({ name: names.get(row.productId) ?? "Product", color: row.productColor, quantity: row.quantity })),
   }, { headers: { "Cache-Control": "no-store" } });

@@ -12,10 +12,16 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const catalog = await getProducts();
-  const featuredProducts = catalog.filter((product) => product.featured);
-  const newArrivals = [...catalog].sort((a, b) => b.id - a.id).slice(0, 3);
-  const categories = [...new Set(catalog.map((product) => product.category))].sort().map((name) => {
-    const product = catalog.find((item) => item.category === name)!;
+  const available = catalog.filter((product) => product.quantity > 0);
+  const newestFirst = [...available].sort((a, b) => b.id - a.id);
+  const featuredProducts = [
+    ...available.filter((product) => product.featured).sort((a, b) => b.id - a.id),
+    ...available.filter((product) => product.bestseller).sort((a, b) => b.id - a.id),
+    ...newestFirst,
+  ].filter((product, index, list) => list.findIndex((candidate) => candidate.id === product.id) === index).slice(0, 3);
+  const newArrivals = newestFirst.slice(0, 3);
+  const categories = [...new Set(available.map((product) => product.category))].sort().map((name) => {
+    const product = available.find((item) => item.category === name)!;
     return { name, image: product.image, alt: product.imageAlt || `${name} collection` };
   });
   return <HomeClient featuredProducts={featuredProducts} newArrivals={newArrivals} categories={categories} />;

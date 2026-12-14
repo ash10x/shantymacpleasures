@@ -54,7 +54,8 @@ export const orders = pgTable("orders", {
   couponCode: varchar("coupon_code", { length: 100 }),
   discountAmount: integer("discount_amount").notNull().default(0),
   status: varchar("status", { length: 50 }).notNull().default("pending"),
-  paymentMethod: varchar("payment_method", { length: 30 }).notNull().default("manual"),
+  // Nullable to support legacy orders without inventing historical payment data.
+  paymentMethod: varchar("payment_method", { length: 30 }),
   paypalOrderId: varchar("paypal_order_id", { length: 100 }),
   paypalRequestKey: varchar("paypal_request_key", { length: 80 }),
   paypalCaptureId: varchar("paypal_capture_id", { length: 100 }),
@@ -63,7 +64,7 @@ export const orders = pgTable("orders", {
   fygaroPaymentReference: varchar("fygaro_payment_reference", { length: 100 }),
   fygaroTransactionId: varchar("fygaro_transaction_id", { length: 100 }),
   fygaroAuthCode: varchar("fygaro_auth_code", { length: 100 }),
-  paymentStatus: varchar("payment_status", { length: 30 }).notNull().default("unpaid"),
+  paymentStatus: varchar("payment_status", { length: 30 }),
   paymentAmount: integer("payment_amount"),
   paymentCurrency: varchar("payment_currency", { length: 3 }),
   paymentDate: timestamp("payment_date"),

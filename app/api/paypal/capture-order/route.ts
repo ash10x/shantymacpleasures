@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const rows = await db.select().from(orders).where(eq(orders.paypalOrderId, paypalOrderId));
     if (!rows.length) return Response.json({ error: "Order not found." }, { status: 404 });
     if (rows.some((row) => row.paymentStatus === "paid")) {
-      return Response.json({ status: "COMPLETED", orderIds: rows.map((row) => row.id), captureId: rows[0].paypalCaptureId });
+      return Response.json({ status: "COMPLETED", orderIds: rows.map((row) => row.id) });
     }
     if (rows.some((row) => row.paymentStatus !== "created")) return Response.json({ error: "This payment is already being processed." }, { status: 409 });
 
@@ -43,6 +43,12 @@ export async function POST(request: Request) {
       throw error;
     }
     const payment = capture.purchase_units?.[0]?.payments?.captures?.[0];
+    if ((capture.status === "PENDING" || payment?.status === "PENDING") && payment) {
+      captureVerified = true;
+      await db.update(orders).set({ paymentStatus: "processing" })
+        .where(and(eq(orders.paypalOrderId, paypalOrderId), eq(orders.paymentStatus, "capturing")));
+      return Response.json({ status: "PENDING", orderIds: rows.map((row) => row.id) }, { status: 202 });
+    }
     const expected = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
     if (capture.status !== "COMPLETED" || !payment || payment.status !== "COMPLETED" ||
         payment.amount.currency_code !== config.currency || payment.amount.value !== paypalAmount(expected, config.currency)) {
@@ -52,8 +58,8 @@ export async function POST(request: Request) {
     captureVerified = true;
 
     const finalized = await finalizePayPalOrder(paypalOrderId, payment.id);
-    if (!finalized.alreadyPaid) await sendPayPalReceipt(paypalOrderId, payment.id).catch((error) => console.error("PayPal receipt email failed", error));
-    return Response.json({ status: "COMPLETED", orderIds: finalized.orderIds, captureId: payment.id });
+    if (!finalized.alreadyPaid) await sendPayPalReceipt(paypalOrderId, payment.id, finalized.inventoryIssue).catch((error) => console.error("PayPal receipt email failed", error));
+    return Response.json({ status: "COMPLETED", orderIds: finalized.orderIds });
   } catch (error) {
     console.error("PayPal capture failed", error);
     if (paypalOrderId && !captureVerified) await db.update(orders).set({ paymentStatus: "created" }).where(and(eq(orders.paypalOrderId, paypalOrderId), eq(orders.paymentStatus, "capturing"))).catch(() => undefined);

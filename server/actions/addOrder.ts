@@ -109,6 +109,8 @@ export async function placeOrder(input: OrderInput) {
         couponCode: appliedCoupon ?? null,
         discountAmount: idx === 0 ? discountAmount : 0,
         status: "pending",
+        paymentMethod: "manual",
+        paymentStatus: "unpaid",
         ...(idx === 0 && input.fygaroRequestKey ? { fygaroRequestKey: input.fygaroRequestKey } : {}),
       })),
     ).returning({ id: orders.id });

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
+import CatalogImage from "@/app/components/CatalogImage";
 import { getProductById } from "../../../server/actions/getProducts";
 import AddToCartButton from "./AddToCartButton";
 import ProductPrice from "./ProductPrice";
@@ -74,14 +74,15 @@ export default async function ProductPage({
       <div className="relative bg-white/80 backdrop-blur rounded-3xl border border-black/10 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-0">
         {/* Product image */}
         <div className="flex items-center justify-center bg-pink-50/40 p-10">
-          <Image
-            src={product.image}
-            alt={product.name}
-            width={400}
-            height={400}
-            unoptimized
-            className="object-contain max-h-80 w-auto"
-          />
+          <div className="relative aspect-square w-full max-w-sm">
+            <CatalogImage
+              src={product.image}
+              alt={product.imageAlt?.trim() || product.name}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* Product details */}

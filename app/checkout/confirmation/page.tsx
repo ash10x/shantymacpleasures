@@ -11,7 +11,7 @@ function ConfirmationContent() {
   const ids = params.get("ids")?.split(",").filter(Boolean) ?? [];
   const idsParam = ids.join(",");
   const email = params.get("email") ?? "";
-  const [details, setDetails] = useState<null | { paymentMethod: string; paymentStatus: string; total: number; paypal: { status: string; captureId: string | null; currency: string | null } | null; items: Array<{ name: string; color: string; quantity: number; lineTotal: number }> }>(null);
+  const [details, setDetails] = useState<null | { paymentMethod: string | null; paymentStatus: string | null; total: number; paypal: { status: string | null } | null; items: Array<{ name: string; color: string; quantity: number; lineTotal: number }> }>(null);
   useEffect(() => {
     if (!idsParam || !email) return;
     const query = new URLSearchParams({ ids: idsParam, email });
@@ -62,7 +62,6 @@ function ConfirmationContent() {
                   {details.items.map((item, index) => <p key={`${item.name}-${index}`}>{item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}</p>)}
                   <p className="mt-2 font-semibold">Total: {formatMoney(details.total)}</p>
                 </div>
-                {paid && details.paypal?.captureId && <p>PayPal transaction: <span className="font-mono font-medium text-black">{details.paypal.captureId}</span></p>}
               </>}
             </div>
           ) : (
@@ -71,20 +70,12 @@ function ConfirmationContent() {
         </motion.div>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/shop">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="bg-linear-to-r from-pink-500 to-purple-600 text-white px-6 py-3 rounded-full shadow-md"
-            >
-              Continue Shopping
-            </motion.button>
+          <Link href="/shop" className="rounded-full bg-linear-to-r from-pink-500 to-purple-600 px-6 py-3 text-white shadow-md transition hover:brightness-105">
+            Continue Shopping
           </Link>
           {email && <a href="mailto:shantymacpleasures@yahoo.com" className="px-6 py-3 rounded-full border border-black/20 hover:bg-gray-100 transition">Contact Us About This Order</a>}
-          <Link href="/">
-            <button className="px-6 py-3 rounded-full border border-black/20 hover:bg-gray-100 transition">
-              Back to Home
-            </button>
+          <Link href="/" className="rounded-full border border-black/20 px-6 py-3 transition hover:bg-gray-100">
+            Back to Home
           </Link>
         </div>
 

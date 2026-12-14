@@ -317,19 +317,19 @@ export default function ProductsClient({ products }: { products: Product[] }) {
               <label className="admin-kicker mb-1 block" htmlFor="product-image-url">Image URL</label>
               <input
                 id="product-image-url"
-                type="url"
+                type="text"
                 required
                 maxLength={2048}
                 value={form.image}
                 onChange={(e) => setForm({ ...form, image: e.target.value })}
-                placeholder="https://example.com/product-image.jpg"
+                placeholder="https://example.com/product-image.jpg or /products/image.jpg"
                 className="admin-field"
               />
-              <p className="mt-1 text-xs text-slate-500">Enter a public HTTPS link to the product image.</p>
-              {form.image && /^https:\/\//i.test(form.image) && (
+              <p className="mt-1 text-xs text-slate-500">Enter a public HTTPS link or an image path from the public/products folder.</p>
+              {form.image && (/^https:\/\//i.test(form.image) || /^\/products\/[a-z0-9._-]+\.(?:jpe?g|png|webp|avif)$/i.test(form.image)) && (
                 <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
                   <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-slate-100">
-                    <Image src={form.image} alt="Product preview" fill unoptimized className="object-cover" />
+                    <Image src={absoluteImageUrl(form.image)} alt="Product preview" fill unoptimized className="object-cover" />
                   </div>
                   <p className="min-w-0 truncate text-xs text-slate-500">{form.image}</p>
                 </div>

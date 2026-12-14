@@ -9,7 +9,7 @@ const PAYPAL_MERCHANT_ELIGIBILITY_CONFIRMED = false;
 
 export function paypalConfig() {
   if (!PAYPAL_MERCHANT_ELIGIBILITY_CONFIRMED) {
-    throw new Error("PayPal is disabled because its current policy does not permit this Jamaica-based adult wellness catalog without explicit written exception.");
+    throw new Error("PayPal is disabled pending written confirmation of merchant and catalog eligibility for Jamaica.");
   }
   const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
