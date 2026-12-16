@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createProduct, updateProduct, deleteProduct, importProducts, type ProductInput } from "@/server/actions/adminProducts";
@@ -104,7 +105,7 @@ function parseInventoryCsv(source: string): Array<{ id?: number; product: Produc
   });
 }
 
-export default function ProductsClient({ products }: { products: Product[] }) {
+export default function ProductsClient({ products, categories }: { products: Product[]; categories: string[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState<Product | null>(null);
@@ -119,10 +120,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
   const [importMessage, setImportMessage] = useState("");
   const importInput = useRef<HTMLInputElement>(null);
 
-  const categoryOptions = useMemo(
-    () => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(),
-    [products],
-  );
+  const categoryOptions = useMemo(() => [...new Set([...categories, ...products.map((product) => product.category).filter(Boolean)])], [categories, products]);
 
   const refresh = () => router.refresh();
 
@@ -296,6 +294,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
           <p className="admin-page-copy">{products.length} items in catalogue</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/dashboard/categories" className="admin-button-secondary">Manage Categories</Link>
           <button type="button" onClick={handleExport} className="admin-button-secondary">
             <Download size={16} /> Export CSV
           </button>
@@ -326,10 +325,12 @@ export default function ProductsClient({ products }: { products: Product[] }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {field("name", "Name")}
             <div>
-              {field("category", "Category", "text", "category-suggestions")}
-              <datalist id="category-suggestions">
-                {categoryOptions.map((c) => <option key={c} value={c} />)}
-              </datalist>
+              <label className="admin-kicker mb-1 block" htmlFor="product-category">Category</label>
+              <select id="product-category" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="admin-select">
+                {!form.category && <option value="">Choose a category</option>}
+                {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+              {categoryOptions.length === 0 && <Link href="/admin/dashboard/categories" className="mt-1 inline-block text-xs text-purple-700 underline">Create a category first</Link>}
             </div>
             {field("price", "Price (JMD)", "number")}
             {field("quantity", "Quantity", "number")}

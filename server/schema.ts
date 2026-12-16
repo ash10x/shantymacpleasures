@@ -43,6 +43,16 @@ export const galleryMedia = pgTable("gallery_media", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const productCategories = pgTable("product_categories", {
+  name: varchar({ length: 255 }).primaryKey(),
+  description: varchar({ length: 1000 }).notNull().default(""),
+  image: text().notNull().default(""),
+  bannerTitle: varchar("banner_title", { length: 160 }).notNull().default(""),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const products = pgTable("products", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 255 }).notNull(),
@@ -51,7 +61,7 @@ export const products = pgTable("products", {
   description: varchar({ length: 255 }).notNull(),
   image: text().notNull(),
   imageAlt: varchar("image_alt", { length: 255 }),
-  category: varchar({ length: 255 }).notNull(),
+  category: varchar({ length: 255 }).notNull().references(() => productCategories.name, { onUpdate: "cascade", onDelete: "restrict" }),
   colors: text().array().notNull().default(sql`'{}'::text[]`),
   featured: boolean().notNull().default(false),
   bestseller: boolean().notNull().default(false),

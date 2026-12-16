@@ -8,6 +8,7 @@ import { ArrowDownWideNarrow, Check, Filter, Search, X } from "lucide-react";
 import { useCart } from "../context/cartContext";
 import { formatMoney } from "@/server/lib/money";
 import type { products } from "@/server/schema";
+import type { ProductCategory } from "@/server/actions/adminCategories";
 
 type Product = typeof products.$inferSelect;
 type SortMode = "featured" | "price-asc" | "price-desc";
@@ -16,7 +17,7 @@ const ITEMS_PER_PAGE = 12;
 
 interface Props {
   products: Product[];
-  categories: string[];
+  categories: ProductCategory[];
   initialCategory?: string;
 }
 export default function ShopClient({ products, categories, initialCategory = "All" }: Props) {
@@ -62,6 +63,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
   const currentProducts = filteredProducts.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
   const hasFilters = Boolean(search || category !== "All" || availability !== "all" || minPrice || maxPrice);
+  const selectedCategory = categories.find((item) => item.name === category);
 
   const clearFilters = () => {
     setSearch("");
@@ -178,7 +180,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
       <section aria-label="Browse product categories" className="mx-auto max-w-[1540px] px-4 pt-36 sm:px-8 lg:px-12 lg:pt-40">
         <h1 className="bg-gradient-to-r from-[#df3caa] to-[#9825dc] bg-clip-text text-center text-4xl font-bold tracking-tight text-transparent sm:text-5xl">Shop Our Premium Collection</h1>
         <div className="mt-10 flex flex-wrap justify-center gap-3" role="group" aria-label="Filter by category">
-          {["All", ...categories].map((name) => {
+          {["All", ...categories.map((item) => item.name)].map((name) => {
             const active = category === name;
             return <button key={name} type="button" aria-pressed={active} onClick={() => selectCategory(name)} className={`min-h-11 rounded-full px-6 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d287b] ${active ? "bg-gradient-to-r from-[#ec3d9a] to-[#9629e9] text-white shadow-md" : "bg-[#f1f2f4] text-[#394054] hover:bg-[#e9eaf0]"}`}>
               {name}
@@ -188,6 +190,17 @@ export default function ShopClient({ products, categories, initialCategory = "Al
       </section>
 
       <section id="collection" className="mx-auto max-w-[1540px] scroll-mt-24 px-4 pt-14 sm:px-8 lg:px-12 lg:pt-[4.25rem]">
+        {selectedCategory && (selectedCategory.image || selectedCategory.description || selectedCategory.bannerTitle) && (
+          <section aria-label={`${selectedCategory.name} category introduction`} className="mb-10 grid overflow-hidden border border-[#e4e4e7] bg-[#f8f6f1] md:grid-cols-2">
+            {selectedCategory.image && <div className="relative min-h-52 bg-[#eeeae3] md:min-h-72"><CatalogImage src={selectedCategory.image} alt={selectedCategory.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" /></div>}
+            <div className="flex flex-col justify-center px-6 py-8 sm:px-10 md:py-12">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#8d287b]">Explore the collection</p>
+              <h2 className="mt-3 font-serif text-3xl leading-tight text-[#2b1238] sm:text-4xl">{selectedCategory.bannerTitle || selectedCategory.name}</h2>
+              {selectedCategory.description && <p className="mt-4 max-w-prose text-sm leading-7 text-stone-600">{selectedCategory.description}</p>}
+            </div>
+          </section>
+        )}
+
         <div className="mb-4 flex items-center justify-end gap-4 text-sm text-stone-500">
           <span aria-live="polite">{filteredProducts.length} {filteredProducts.length === 1 ? "piece" : "pieces"}</span>
           <label className="flex items-center gap-2"><ArrowDownWideNarrow size={15} aria-hidden="true"/><span className="sr-only">Sort products</span><select value={sortMode} onChange={(event) => { setSortMode(event.target.value as SortMode); setPage(1); }} className="bg-transparent py-2 text-sm text-stone-700 outline-none focus-visible:ring-2 focus-visible:ring-[#8d287b]"><option value="featured">Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>
@@ -249,7 +262,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
         {filtersOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }} className="fixed inset-0 z-[70] bg-black/35 md:hidden" onMouseDown={(event) => { if (event.target === event.currentTarget) setFiltersOpen(false); }}>
           <motion.section data-shop-dialog role="dialog" aria-modal="true" aria-labelledby="mobile-filters-title" initial={{ y: reduceMotion ? 0 : "100%" }} animate={{ y: 0 }} exit={{ y: reduceMotion ? 0 : "100%" }} transition={{ duration: reduceMotion ? 0 : 0.24 }} className="absolute inset-x-0 bottom-0 bg-[#f8f6f1] px-5 pb-8 pt-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#d9d2c8] pb-4"><h2 id="mobile-filters-title" className="font-serif text-2xl">Refine the collection</h2><button ref={closeFiltersRef} type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="p-2 focus-visible:outline-2 focus-visible:outline-[#8d287b]"><X size={20}/></button></div>
-            <div className="flex flex-col gap-3 py-4">{filterFields}<label className="flex items-center gap-2 border-b border-[#d9d2c8] py-3 text-xs uppercase tracking-[0.12em] text-stone-500">Category<select value={category} onChange={(event) => { selectCategory(event.target.value); }} className="ml-auto max-w-48 bg-transparent py-2 text-sm normal-case tracking-normal text-stone-800"><option>All</option>{categories.map((name) => <option key={name}>{name}</option>)}</select></label></div>
+            <div className="flex flex-col gap-3 py-4">{filterFields}<label className="flex items-center gap-2 border-b border-[#d9d2c8] py-3 text-xs uppercase tracking-[0.12em] text-stone-500">Category<select value={category} onChange={(event) => { selectCategory(event.target.value); }} className="ml-auto max-w-48 bg-transparent py-2 text-sm normal-case tracking-normal text-stone-800"><option>All</option>{categories.map((item) => <option key={item.name}>{item.name}</option>)}</select></label></div>
             <div className="flex gap-3"><button type="button" onClick={clearFilters} className="min-h-12 flex-1 border border-[#2b1238] text-xs font-semibold uppercase tracking-[0.12em]">Clear all</button><button type="button" onClick={() => setFiltersOpen(false)} className="min-h-12 flex-1 bg-[#2b1238] text-xs font-semibold uppercase tracking-[0.12em] text-white">Show {filteredProducts.length} results</button></div>
           </motion.section>
         </motion.div>}
