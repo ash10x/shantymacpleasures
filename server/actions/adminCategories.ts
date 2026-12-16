@@ -22,7 +22,10 @@ function isMissingCategoryTable(error: unknown) {
   while (current && typeof current === "object" && !seen.has(current)) {
     seen.add(current);
     const item = current as { code?: unknown; message?: unknown; cause?: unknown };
-    if (item.code === "42P01" && typeof item.message === "string" && /product_categories/i.test(item.message)) return true;
+    if (typeof item.message === "string") {
+      const missingRelation = /relation\s+(?:[a-z0-9_]+\.)?["']?product_categories["']?\s+does not exist/i.test(item.message);
+      if (missingRelation || (item.code === "42P01" && /product_categories/i.test(item.message))) return true;
+    }
     current = item.cause;
   }
   return false;
