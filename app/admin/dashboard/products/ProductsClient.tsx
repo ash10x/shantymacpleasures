@@ -116,6 +116,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [requiresReload, setRequiresReload] = useState(false);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [importMessage, setImportMessage] = useState("");
@@ -124,6 +125,18 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const categoryOptions = useMemo(() => [...new Set([...categories, ...products.map((product) => product.category).filter(Boolean)])], [categories, products]);
 
   const refresh = () => router.refresh();
+  const clearError = () => {
+    setError("");
+    setRequiresReload(false);
+  };
+  const reportError = (cause: unknown) => {
+    const message = getErrorMessage(cause);
+    const staleAction = /Server Action .* was not found on the server/i.test(message);
+    setRequiresReload(staleAction);
+    setError(staleAction
+      ? "This page is from an older deployment. Your product change was not saved. Reload this page before trying again."
+      : message);
+  };
 
   const handleExport = () => {
     const escape = (value: unknown) => {
@@ -141,7 +154,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
 
   const handleImportFile = async (file: File | undefined) => {
     if (!file) return;
-    setError("");
+    clearError();
     setImportMessage("");
     try {
       if (!file.name.toLowerCase().endsWith(".csv") || file.size > 2 * 1024 * 1024) {
@@ -152,7 +165,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
       setImportMessage(`Import complete: ${result.created} added, ${result.updated} updated.`);
       refresh();
     } catch (e: unknown) {
-      setError(getErrorMessage(e));
+      reportError(e);
     } finally {
       if (importInput.current) importInput.current.value = "";
     }
@@ -164,7 +177,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
     setNumericDrafts({ price: "0", quantity: "0" });
     setAdding(true);
     setEditing(null);
-    setError("");
+    clearError();
   };
 
   const openEdit = (p: Product) => {
@@ -186,7 +199,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
     setNumericDrafts({ price: String(p.price), quantity: String(p.quantity) });
     setEditing(p);
     setAdding(false);
-    setError("");
+    clearError();
   };
 
   const closeForm = () => {
@@ -195,7 +208,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   };
 
   const handleSave = () => {
-    setError("");
+    clearError();
     for (const key of ["price", "quantity"] as const) {
       if (!/^\d+$/.test(numericDrafts[key]) || !Number.isSafeInteger(Number(numericDrafts[key]))) {
         setError(`${key === "price" ? "Price" : "Quantity"} must be a non-negative whole number.`);
@@ -222,14 +235,14 @@ export default function ProductsClient({ products, categories, categoryManagemen
         closeForm();
         refresh();
       } catch (e: unknown) {
-        setError(getErrorMessage(e));
+        reportError(e);
       }
     });
   };
 
   const uploadProductImage = async (file: File | undefined, input: HTMLInputElement) => {
     if (!file) return;
-    setError("");
+    clearError();
     if (file.size < 1 || file.size > 10 * 1024 * 1024) {
       setError("Choose an image smaller than 10 MB.");
       input.value = "";
@@ -265,7 +278,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
       }
       setForm((current) => ({ ...current, image: uploadResult.secure_url }));
     } catch (cause) {
-      setError(getErrorMessage(cause));
+      reportError(cause);
     } finally {
       setIsImageUploading(false);
       input.value = "";
@@ -279,7 +292,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
         setDeleteId(null);
         refresh();
       } catch (e: unknown) {
-        setError(getErrorMessage(e));
+        reportError(e);
       }
     });
   };
@@ -357,9 +370,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
       {importMessage && <div className="admin-banner-success">{importMessage}</div>}
       <p className="mb-4 text-xs text-slate-500">CSV import updates products with a matching ID and adds rows with a blank or unknown ID. Export includes the full catalogue.</p>
 
-      {error && (
-        <div className="admin-banner-error">{error}</div>
-      )}
+      {error && <div role="alert" className="admin-banner-error flex flex-wrap items-center justify-between gap-3"><span>{error}</span>{requiresReload && <button type="button" onClick={() => window.location.reload()} className="shrink-0 font-semibold underline underline-offset-2">Reload page</button>}</div>}
 
       {/* Form Panel */}
       {(adding || editing) && (
@@ -434,7 +445,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
             </button>
             <button
               onClick={handleSave}
-              disabled={isPending || isImageUploading || !form.image}
+              disabled={isPending || isImageUploading || !form.image || requiresReload}
               className="admin-button-primary disabled:opacity-60"
             >
               {isPending || isImageUploading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
