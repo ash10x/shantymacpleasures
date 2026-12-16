@@ -33,4 +33,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
+### Admin login environment
+
+Admin login requires an `AUTH_SECRET` environment variable with at least 32 bytes. Generate a unique secret with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Add the generated value as `AUTH_SECRET` in the hosting project’s **Production** environment variables, then redeploy. Keep it stable across deployments and instances; rotating it signs out existing admin sessions. Never commit the generated value. If it is missing or too short, the login API returns HTTP 503.
+
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

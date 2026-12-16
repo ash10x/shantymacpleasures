@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import db from "../index";
 import { users } from "../schema";
@@ -14,25 +14,50 @@ export async function getUsers() {
 }
 
 export async function createUser(input: { username: string; email: string; password: string; role: "admin" | "super_admin" }) {
-  const session = await getAdminSession();
-  if (session?.role !== "super_admin") throw new Error("Forbidden");
-  if (typeof input.username !== "string" || !input.username.trim() || input.username.trim().length > 100) throw new Error("Username must be 1–100 characters");
-  if (typeof input.email !== "string" || input.email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) throw new Error("Enter a valid email address");
-  if (typeof input.password !== "string" || input.password.length < 12 || input.password.length > 1024) throw new Error("Password must be between 12 and 1024 characters");
-  if (input.role !== "admin" && input.role !== "super_admin") throw new Error("Invalid role");
+  let stage = "authorization";
+  try {
+    const session = await getAdminSession();
+    if (session?.role !== "super_admin") return { ok: false as const, message: "You do not have permission to create users." };
+    if (!input || typeof input !== "object") return { ok: false as const, message: "Enter the new user details." };
+    if (typeof input.username !== "string" || !input.username.trim() || input.username.trim().length > 100) return { ok: false as const, message: "Username must be between 1 and 100 characters." };
+    if (typeof input.email !== "string" || input.email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) return { ok: false as const, message: "Enter a valid email address." };
+    if (typeof input.password !== "string" || input.password.length < 12 || input.password.length > 1024) return { ok: false as const, message: "Password must be between 12 and 1,024 characters." };
+    if (input.role !== "admin" && input.role !== "super_admin") return { ok: false as const, message: "Choose a valid user role." };
 
-  const hash = await bcrypt.hash(input.password, 12);
-  const [user] = await db.insert(users).values({
-    username: input.username.trim(),
-    email: input.email.trim().toLowerCase(),
-    passwordHash: hash,
-    role: input.role,
-  }).returning({ id: users.id, username: users.username, email: users.email, role: users.role });
+    stage = "password_hash";
+    const hash = await bcrypt.hash(input.password, 12);
+    stage = "database_insert";
+    const [user] = await db.insert(users).values({
+      username: input.username.trim(),
+      email: input.email.trim().toLowerCase(),
+      passwordHash: hash,
+      role: input.role,
+    }).returning({ id: users.id, username: users.username, email: users.email, role: users.role });
+    if (!user) return { ok: false as const, message: "The user could not be created. Please try again." };
 
-  await writeAuditLog("CREATE_USER", "user", user.id, `Created user "${user.username}" (${user.role})`, session.id);
-  return user;
+    stage = "audit_log";
+    try {
+      await writeAuditLog("CREATE_USER", "user", user.id, `Created user "${user.username}" (${user.role})`, session.id);
+    } catch (error) {
+      const auditError = error as { name?: unknown; code?: unknown };
+      console.error("[admin/users] create audit log failed", {
+        name: typeof auditError?.name === "string" ? auditError.name : "UnknownError",
+        code: typeof auditError?.code === "string" ? auditError.code : undefined,
+      });
+    }
+    return { ok: true as const, user };
+  } catch (error) {
+    const dbError = error as { name?: unknown; code?: unknown; cause?: { code?: unknown } };
+    const code = dbError.code ?? dbError.cause?.code;
+    if (String(code) === "23505") return { ok: false as const, message: "That username or email is already in use." };
+    console.error("[admin/users] create failed", {
+      stage,
+      name: typeof dbError?.name === "string" ? dbError.name : "UnknownError",
+      code: typeof code === "string" ? code : undefined,
+    });
+    return { ok: false as const, message: "Unable to create the user right now. Please try again." };
+  }
 }
-
 export async function deleteUser(id: number) {
   const session = await getAdminSession();
   if (session?.role !== "super_admin") throw new Error("Forbidden");

@@ -14,14 +14,24 @@ export async function getOrders() {
   } catch (error) {
     // Older databases may not have the additive payment columns yet. Keep the
     // fulfillment screen usable until the guarded schema repair is applied.
-    const dbError = error as {
-      code?: string;
-      message?: string;
-      cause?: { code?: string; message?: string };
-    };
-    const code = dbError.code ?? dbError.cause?.code;
-    const message = `${dbError.message ?? ""} ${dbError.cause?.message ?? ""}`;
-    const paymentColumnMissing = code === "42703" && /orders\.(payment_method|paypal_order_id|paypal_request_key|paypal_capture_id|fygaro_request_key|fygaro_reference|fygaro_payment_reference|fygaro_transaction_id|fygaro_auth_code|payment_status|payment_amount|payment_currency|payment_date)/i.test(message);
+    const paymentColumns = "payment_method|paypal_order_id|paypal_request_key|paypal_capture_id|fygaro_request_key|fygaro_reference|fygaro_payment_reference|fygaro_transaction_id|fygaro_auth_code|payment_status|payment_amount|payment_currency|payment_date";
+    const causes: Array<{ code?: unknown; message?: unknown }> = [];
+    const seen = new Set<unknown>();
+    let current: unknown = error;
+    while (current && typeof current === "object" && !seen.has(current)) {
+      seen.add(current);
+      const item = current as { code?: unknown; message?: unknown; cause?: unknown };
+      causes.push(item);
+      current = item.cause;
+    }
+    const hasUndefinedColumnCode = causes.some((item) => item.code === "42703");
+    // PostgreSQL generally reports `column "payment_method" does not exist`;
+    // the table name is not part of that message for a SELECT query.
+    const missingPaymentColumn = causes.some((item) =>
+      typeof item.message === "string" &&
+      new RegExp(`column\\s+(?:["']?orders["']?\\.)?["']?(?:${paymentColumns})["']?\\s+does not exist`, "i").test(item.message),
+    );
+    const paymentColumnMissing = hasUndefinedColumnCode && missingPaymentColumn;
     if (!paymentColumnMissing) throw error;
 
     const legacyOrders = await db.select({

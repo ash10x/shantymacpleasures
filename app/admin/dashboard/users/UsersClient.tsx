@@ -28,9 +28,13 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
 
   const handleCreate = () => {
     setError(""); setSuccess("");
+    if (!form.username.trim() || form.username.trim().length > 100) { setError("Username must be between 1 and 100 characters."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setError("Enter a valid email address."); return; }
+    if (form.password.length < 12 || form.password.length > 1024) { setError("Password must be between 12 and 1,024 characters."); return; }
     startTransition(async () => {
       try {
-        await createUser(form);
+        const result = await createUser(form);
+        if (!result.ok) { setError(result.message); return; }
         setForm(emptyForm);
         setAdding(false);
         setSuccess("User created successfully.");
@@ -83,9 +87,13 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
                 <input
                   type={key === "password" ? "password" : key === "email" ? "email" : "text"}
                   value={form[key]}
+                  required
+                  maxLength={key === "password" ? 1024 : key === "username" ? 100 : 255}
+                  minLength={key === "password" ? 12 : undefined}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                   className="admin-field"
                 />
+                {key === "password" && <p className="mt-1 text-xs text-slate-500">Use at least 12 characters.</p>}
               </div>
             ))}
             <div>
@@ -104,7 +112,7 @@ export default function UsersClient({ users, currentUserId }: { users: User[]; c
             <button onClick={() => setAdding(false)} className="admin-button-secondary">Cancel</button>
             <button
               onClick={handleCreate}
-              disabled={isPending || !form.username || !form.email || !form.password}
+              disabled={isPending || !form.username.trim() || !form.email.trim() || form.password.length < 12}
               className="admin-button-primary disabled:opacity-60"
             >
               {isPending ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
