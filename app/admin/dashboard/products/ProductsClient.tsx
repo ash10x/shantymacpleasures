@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createProduct, updateProduct, deleteProduct, importProducts, type ProductInput } from "@/server/actions/adminProducts";
+import { createProduct, updateProduct, deleteProduct, deleteUnusedProductImage, importProducts, type ProductInput } from "@/server/actions/adminProducts";
 import { Pencil, Trash2, Plus, X, Check, Loader2, Download, FileUp } from "lucide-react";
 
 type Product = {
@@ -114,6 +114,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [colorDraft, setColorDraft] = useState("");
   const [numericDrafts, setNumericDrafts] = useState({ price: "0", quantity: "0" });
   const [isImageUploading, setIsImageUploading] = useState(false);
+  const [imageNotice, setImageNotice] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [requiresReload, setRequiresReload] = useState(false);
@@ -173,6 +174,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
 
   const openAdd = () => {
     setForm(empty);
+    setImageNotice("");
     setColorDraft("");
     setNumericDrafts({ price: "0", quantity: "0" });
     setAdding(true);
@@ -181,6 +183,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   };
 
   const openEdit = (p: Product) => {
+    setImageNotice("");
     setForm({
       name: p.name,
       price: p.price,
@@ -205,6 +208,30 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const closeForm = () => {
     setAdding(false);
     setEditing(null);
+    setImageNotice("");
+  };
+
+  const removeProductImage = () => {
+    if (!form.image) return;
+    clearError();
+    const imageToRemove = form.image;
+
+    // Keep a saved product's current image alive until its replacement is saved.
+    if (editing && imageToRemove === editing.image) {
+      setForm((current) => ({ ...current, image: "" }));
+      setImageNotice("Upload a replacement and save. The old Cloudinary image will be deleted after it is no longer used.");
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await deleteUnusedProductImage(imageToRemove);
+        setForm((current) => current.image === imageToRemove ? { ...current, image: "" } : current);
+        setImageNotice("Image deleted from Cloudinary.");
+      } catch (cause) {
+        reportError(cause);
+      }
+    });
   };
 
   const handleSave = () => {
@@ -277,6 +304,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
         throw new Error("Cloudinary returned an unexpected image location.");
       }
       setForm((current) => ({ ...current, image: uploadResult.secure_url }));
+      setImageNotice("");
     } catch (cause) {
       reportError(cause);
     } finally {
@@ -429,8 +457,20 @@ export default function ProductsClient({ products, categories, categoryManagemen
                     <Image src={absoluteImageUrl(form.image)} alt="Product preview" fill unoptimized className="object-cover" />
                   </div>
                   <p className="min-w-0 truncate text-xs text-slate-500">{form.image}</p>
+                  <button
+                    type="button"
+                    onClick={removeProductImage}
+                    disabled={isPending || isImageUploading}
+                    aria-label="Remove product image"
+                    title="Remove product image"
+                    className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                    Remove image
+                  </button>
                 </div>
               )}
+              {imageNotice && <p role="status" className="mt-2 text-xs text-slate-600">{imageNotice}</p>}
             </div>
             {field("imageAlt", "Image Alt Text", "text")}
             <div className="col-span-full">{field("description", "Description", "textarea")}</div>

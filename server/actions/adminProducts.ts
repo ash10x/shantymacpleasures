@@ -149,6 +149,24 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
   return product;
 }
 
+/** Delete an uploaded image that is not currently used by any product. */
+export async function deleteUnusedProductImage(imageUrl: string) {
+  const session = await getAdminSession();
+  if (!session) throw new Error("Unauthorized");
+  if (typeof imageUrl !== "string" || imageUrl.length > 2048) throw new Error("Invalid image URL");
+  const publicId = getManagedProductImagePublicId(imageUrl);
+  if (!publicId) throw new Error("Only images in the shantymac Cloudinary folder can be deleted here.");
+
+  const references = await db.select({ image: products.image }).from(products);
+  if (references.some((reference) => getManagedProductImagePublicId(reference.image) === publicId)) {
+    throw new Error("This image is still used by a product. Upload a replacement and save the product first.");
+  }
+
+  await deleteManagedProductImage(publicId);
+  await writeAuditLog("DELETE_PRODUCT_IMAGE", "product_image", undefined, `Deleted unused Cloudinary image ${publicId}`, session.id);
+  return { deleted: true };
+}
+
 export async function deleteProduct(id: number) {
   const session = await getAdminSession();
   if (!session) throw new Error("Unauthorized");
