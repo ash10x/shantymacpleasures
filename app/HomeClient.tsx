@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
+import { CreditCard, LockKeyhole, Zap, ArrowDown } from "lucide-react";
 import type { products } from "@/server/schema";
 import { formatMoney } from "@/server/lib/money";
 import { useCart } from "@/app/context/cartContext";
@@ -27,16 +28,23 @@ export default function HomeClient({ featuredProducts, newArrivals, categories, 
   };
 
   return <main className="overflow-hidden bg-white text-[#20202b]">
-    <section className="relative mt-24 flex min-h-[calc(100svh-6rem)] items-center justify-center overflow-hidden bg-white px-6 py-20 text-center text-[#171717]">
+    <section className="relative mt-24 flex min-h-[calc(100svh-6rem)] items-center justify-center overflow-hidden bg-[#211725] px-6 py-20 text-center text-white">
       <div className="absolute inset-0">
         <Image src="/images/bg1.jpg" alt="A woman in white lingerie reclining on a bed" fill priority sizes="100vw" className="object-cover object-center" />
-        <div className="absolute inset-0 bg-white/65" />
+        <div className="absolute inset-0 bg-[#211725]/35" />
+        <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-white/0 via-white/75 to-white" />
       </div>
-      <motion.div {...(reduceMotion ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8 } })} className="relative z-10 mx-auto max-w-4xl">
-        <h1 className="text-5xl font-bold leading-[1.1] tracking-tight text-black sm:text-6xl lg:text-7xl">Elevate Your <span className="bg-gradient-to-r from-[#ed2f9d] to-[#ae22df] bg-clip-text text-transparent">Pleasure</span><br /><span className="bg-gradient-to-r from-[#ce31bd] to-[#9228e7] bg-clip-text text-transparent">Experience</span></h1>
-        <p className="mx-auto mt-8 max-w-2xl text-base leading-7 text-[#414141] sm:text-lg">Premium toys designed for comfort, confidence, and unforgettable moments.</p>
-        <Link href="/shop" className="mt-10 inline-flex min-h-[60px] items-center rounded-full bg-gradient-to-r from-[#ec319f] to-[#9b20ed] px-10 text-base font-semibold text-white shadow-sm transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9228e7]">Explore Collection</Link>
+      <motion.div {...(reduceMotion ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8 } })} className="relative z-10 mx-auto max-w-4xl pb-10">
+        <h1 className="text-4xl font-bold leading-[1.04] tracking-tight text-white sm:text-6xl">Your Pleasure Is<span className="mt-1 block bg-gradient-to-r from-[#ec319f] to-[#a92bea] bg-clip-text text-transparent">Our Business</span></h1>
+        <p className="mx-auto mt-6 max-w-xl text-base leading-6 text-white/95">Discover a curated collection of intimate products designed to elevate your experience with elegance and discretion.</p>
+        <Link href="/shop" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-gradient-to-r from-[#ec319f] to-[#9b20ed] px-8 text-base font-medium text-white shadow-sm transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Explore Collection</Link>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-white/95">
+          <span className="inline-flex items-center gap-1.5"><LockKeyhole size={12} aria-hidden="true" className="text-amber-300" />Discreet Shipping</span>
+          <span className="inline-flex items-center gap-1.5"><CreditCard size={13} aria-hidden="true" className="text-sky-300" />Secure Checkout</span>
+          <span className="inline-flex items-center gap-1.5"><Zap size={12} aria-hidden="true" className="text-amber-300" />Fast Delivery</span>
+        </div>
       </motion.div>
+      <div aria-hidden="true" className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[11px] text-[#8b8490]">Scroll<ArrowDown size={14} /></div>
     </section>
     {featuredProducts.length > 0 && <section className="mx-auto max-w-[1380px] px-6 pb-20 pt-24 md:px-10 md:pb-28 md:pt-28">
       <motion.h2 {...reveal} className="mb-14 text-3xl font-bold text-black sm:text-4xl">Featured Products</motion.h2>
