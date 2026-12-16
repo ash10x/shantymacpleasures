@@ -78,20 +78,8 @@ export default function GalleryExperience({ items }: { items: GalleryItem[] }) {
   }, [activeItem, close, step]);
 
   return <main className="gallery-page">
-    <section className="gallery-hero">
-      <div className="gallery-hero-image">
-        <Image src="/images/home-editorial.webp" alt="Warm, softly lit ShantyMac Pleasures editorial" fill priority sizes="100vw" className="object-cover" />
-      </div>
-      <div className="gallery-hero-shade" />
-      <motion.div className="gallery-hero-copy" initial={reduceMotion ? false : { opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-        <p className="gallery-eyebrow">THE SHANTYMAC EXPERIENCE</p>
-        <h1>The Art of Intimacy</h1>
-        <p>An expression of confidence, self-discovery, and the beauty of feeling comfortable in your own skin. Explore the world of ShantyMac Pleasures.</p>
-      </motion.div>
-    </section>
-
     <section className="gallery-collection" aria-label="Gallery collection">
-      <div className="gallery-intro"><p className="gallery-eyebrow">A PERSONAL POINT OF VIEW</p><h2>Moments made your own</h2><p>A collection of considered imagery, intimate details, and everyday rituals.</p></div>
+      <div className="gallery-intro"><p className="gallery-eyebrow">A PERSONAL POINT OF VIEW</p><h2>Moments made <span>your own</span></h2><p>A collection of considered imagery, intimate details, and everyday rituals.</p></div>
       <div className="gallery-filters" role="group" aria-label="Filter gallery by category">
         {galleryCategories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => { setCategory(item); setActiveIndex(null); }} className={category === item ? "gallery-filter is-active" : "gallery-filter"}>{item}</button>)}
       </div>
