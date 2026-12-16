@@ -526,6 +526,8 @@ export default function ProductsClient({ products, categories, categoryManagemen
                         <button
                           onClick={() => handleDelete(p.id)}
                           disabled={isPending}
+                          aria-label={`Delete ${p.name} and remove its unused Cloudinary image`}
+                          title="Delete product and remove its image from Cloudinary if no other product uses it"
                           className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50"
                         >
                           {isPending ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
@@ -537,6 +539,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
                     ) : (
                       <button
                         onClick={() => setDeleteId(p.id)}
+                        aria-label={`Delete ${p.name}`}
                         className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500"
                       >
                         <Trash2 size={15} />

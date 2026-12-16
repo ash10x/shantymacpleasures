@@ -5,9 +5,28 @@ import { orders, products } from "../schema";
 import { eq } from "drizzle-orm";
 import { getAdminSession } from "../lib/adminSession";
 import { writeAuditLog } from "../lib/audit";
+import { deleteManagedProductImage, getManagedProductImagePublicId } from "../lib/cloudinary";
 
 const DB_INTEGER_MAX = 2_147_483_647;
 const EDITABLE_PRODUCT_FIELDS = ["name", "price", "quantity", "description", "image", "imageAlt", "category", "colors", "featured", "bestseller"] as const;
+
+/** Clean up replaced/deleted assets only after no product row references them. */
+async function deleteImageIfUnused(imageUrl: string, productId: number, adminId: number) {
+  const publicId = getManagedProductImagePublicId(imageUrl);
+  if (!publicId) return;
+  try {
+    const references = await db.select({ image: products.image }).from(products);
+    if (references.some((reference) => getManagedProductImagePublicId(reference.image) === publicId)) return;
+    await deleteManagedProductImage(publicId);
+  } catch (error) {
+    const details = error instanceof Error ? error.message : "Unknown Cloudinary error";
+    try {
+      await writeAuditLog("DELETE_PRODUCT_IMAGE_FAILED", "product", productId, `Cloudinary cleanup failed: ${details}`, adminId);
+    } catch {
+      // Cleanup is best effort and must not make a committed product change appear to fail.
+    }
+  }
+}
 
 function pickProductFields(input: Partial<ProductInput>): Partial<ProductInput> {
   return Object.fromEntries(EDITABLE_PRODUCT_FIELDS
@@ -90,11 +109,12 @@ export async function importProducts(rows: Array<{ id?: number; product: Product
     const productInput = { ...row.product, name: row.product.name.trim(), category: row.product.category.trim(), image: row.product.image.trim(), colors: row.product.colors.map((color) => color.trim()) };
     const [existing] = row.id === undefined
       ? []
-      : await db.select({ id: products.id }).from(products).where(eq(products.id, row.id)).limit(1);
+      : await db.select({ id: products.id, image: products.image }).from(products).where(eq(products.id, row.id)).limit(1);
 
     if (existing) {
       const [product] = await db.update(products).set(productInput).where(eq(products.id, existing.id)).returning();
       await writeAuditLog("IMPORT_PRODUCT", "product", product.id, `Imported update for "${product.name}"`, session.id);
+      if (product.image !== existing.image) await deleteImageIfUnused(existing.image, product.id, session.id);
       updated++;
     } else {
       const [product] = await db.insert(products).values(productInput).returning();
@@ -125,6 +145,7 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
   if (input.category !== undefined && input.category.trim() !== before.category) changes.push("category changed");
   if (input.colors !== undefined && input.colors.join(",") !== before.colors.join(",")) changes.push("available colors changed");
   await writeAuditLog("UPDATE_PRODUCT", "product", product.id, changes.length ? changes.join("; ") : `Updated "${product.name}"`, session.id);
+  if (input.image !== undefined && product.image !== before.image) await deleteImageIfUnused(before.image, product.id, session.id);
   return product;
 }
 
@@ -138,5 +159,6 @@ export async function deleteProduct(id: number) {
   const [product] = await db.delete(products).where(eq(products.id, id)).returning();
   if (!product) throw new Error("Product not found");
   await writeAuditLog("DELETE_PRODUCT", "product", id, `Deleted "${product.name}"`, session.id);
+  await deleteImageIfUnused(product.image, id, session.id);
   return product;
 }
