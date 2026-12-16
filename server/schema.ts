@@ -27,6 +27,22 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   active: boolean().notNull().default(true),
 });
 
+export const galleryMedia = pgTable("gallery_media", {
+  id: varchar({ length: 80 }).primaryKey(),
+  mediaType: varchar("media_type", { length: 10 }).notNull().default("image"),
+  mediaUrl: text("media_url").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  category: varchar({ length: 80 }).notNull(),
+  title: varchar({ length: 160 }).notNull(),
+  description: varchar({ length: 500 }).notNull().default(""),
+  alt: varchar({ length: 255 }).notNull().default(""),
+  featured: boolean().notNull().default(false),
+  displayOrder: integer("display_order").notNull().default(0),
+  shape: varchar({ length: 12 }).notNull().default("portrait"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const products = pgTable("products", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 255 }).notNull(),

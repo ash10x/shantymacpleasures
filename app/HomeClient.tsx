@@ -8,10 +8,11 @@ import type { products } from "@/server/schema";
 import { formatMoney } from "@/server/lib/money";
 import { useCart } from "@/app/context/cartContext";
 import CatalogImage from "@/app/components/CatalogImage";
+import type { GalleryItem } from "@/app/gallery/galleryData";
 
 type Product = typeof products.$inferSelect;
 type Category = { name: string; image: string; alt: string };
-export default function HomeClient({ featuredProducts, newArrivals, categories }: { featuredProducts: Product[]; newArrivals: Product[]; categories: Category[] }) {
+export default function HomeClient({ featuredProducts, newArrivals, categories, galleryItems }: { featuredProducts: Product[]; newArrivals: Product[]; categories: Category[]; galleryItems: GalleryItem[] }) {
   const { addToCart } = useCart();
   const reduceMotion = useReducedMotion();
   const [addedId, setAddedId] = useState<number | null>(null);
@@ -73,6 +74,10 @@ export default function HomeClient({ featuredProducts, newArrivals, categories }
       <div className="mb-12 flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b32c9e]">Explore the collection</p><h2 className="mt-2 text-3xl font-bold text-black sm:text-4xl">Shop by Category</h2></div><Link href="/shop" className="text-sm font-medium text-[#8d287b] underline underline-offset-4">View all categories</Link></div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{categories.slice(0, 8).map((category) => <motion.div key={category.name} {...reveal}><Link href={`/shop?category=${encodeURIComponent(category.name)}`} className="group block overflow-hidden rounded-[20px] border border-[#e8e3e8] bg-white shadow-sm"><div className="relative aspect-[4/5] overflow-hidden bg-[#f8f4f7]"><CatalogImage src={category.image} alt={category.alt} fill sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" /><div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" /><h3 className="absolute bottom-5 left-5 right-4 text-xl font-bold text-white sm:text-2xl">{category.name}</h3></div></Link></motion.div>)}</div>
     </section>}
+    <section className="home-gallery-preview">
+      <div className="home-gallery-heading"><div><p className="gallery-eyebrow">THE SHANTYMAC EXPERIENCE</p><h2>A World of Intimate Elegance</h2><p>Explore a collection of moments, inspiration, and thoughtfully selected essentials that celebrate confidence, self-expression, and personal wellness.</p></div><Link href="/gallery" className="gallery-shop-link">Explore Our Gallery <span aria-hidden="true">→</span></Link></div>
+      <div className="home-gallery-grid">{galleryItems.filter((item) => item.featured).slice(0, 5).map((item, index) => <Link key={item.id} href="/gallery" className={`home-gallery-tile home-gallery-tile-${index + 1}`} aria-label={`Explore gallery: ${item.title}`}>{item.mediaType === "image" || item.thumbnailUrl ? <Image src={item.thumbnailUrl || item.imageUrl} alt={item.alt} fill sizes="(max-width: 700px) 50vw, 32vw" loading="lazy" unoptimized={/^https?:\/\//i.test(item.thumbnailUrl || item.imageUrl)} className="object-cover transition-transform duration-700 group-hover:scale-105" /> : <span className="home-gallery-video-placeholder" aria-hidden="true">▶ VIDEO</span>}{item.mediaType === "video" && <span className="home-gallery-play" aria-hidden="true">▶</span>}<span>{item.title}</span></Link>)}</div>
+    </section>
     <section className="bg-gradient-to-br from-[#fff7fc] to-[#f8f0ff] px-6 py-24 md:py-32">
       <div className="mx-auto max-w-5xl">
         <motion.h2 {...reveal} className="mb-16 text-center text-3xl font-bold text-black sm:text-4xl">Curated Bundles</motion.h2>

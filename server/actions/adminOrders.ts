@@ -9,7 +9,54 @@ import { writeAuditLog } from "../lib/audit";
 export async function getOrders() {
   const session = await getAdminSession();
   if (!session) throw new Error("Unauthorized");
-  return db.select().from(orders).orderBy(desc(orders.createdAt));
+  try {
+    return await db.select().from(orders).orderBy(desc(orders.createdAt));
+  } catch (error) {
+    // Older databases may not have the additive payment columns yet. Keep the
+    // fulfillment screen usable until the guarded schema repair is applied.
+    const dbError = error as {
+      code?: string;
+      message?: string;
+      cause?: { code?: string; message?: string };
+    };
+    const code = dbError.code ?? dbError.cause?.code;
+    const message = `${dbError.message ?? ""} ${dbError.cause?.message ?? ""}`;
+    const paymentColumnMissing = code === "42703" && /orders\.(payment_method|paypal_order_id|paypal_request_key|paypal_capture_id|fygaro_request_key|fygaro_reference|fygaro_payment_reference|fygaro_transaction_id|fygaro_auth_code|payment_status|payment_amount|payment_currency|payment_date)/i.test(message);
+    if (!paymentColumnMissing) throw error;
+
+    const legacyOrders = await db.select({
+      id: orders.id,
+      productId: orders.productId,
+      quantity: orders.quantity,
+      totalPrice: orders.totalPrice,
+      productColor: orders.productColor,
+      customerName: orders.customerName,
+      customerEmail: orders.customerEmail,
+      customerAddress: orders.customerAddress,
+      customerCity: orders.customerCity,
+      couponCode: orders.couponCode,
+      discountAmount: orders.discountAmount,
+      status: orders.status,
+      createdAt: orders.createdAt,
+    }).from(orders).orderBy(desc(orders.createdAt));
+
+    return legacyOrders.map((order) => ({
+      ...order,
+      paymentMethod: null,
+      paypalOrderId: null,
+      paypalRequestKey: null,
+      paypalCaptureId: null,
+      fygaroRequestKey: null,
+      fygaroReference: null,
+      fygaroPaymentReference: null,
+      fygaroTransactionId: null,
+      fygaroAuthCode: null,
+      paymentStatus: null,
+      paymentAmount: null,
+      paymentCurrency: null,
+      paymentDate: null,
+    }));
+  }
 }
 
 export async function updateOrderStatus(id: number, status: string) {

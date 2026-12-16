@@ -37,6 +37,7 @@ function AdminQuickLink() {
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Shop", href: "/shop" },
+  { name: "Gallery", href: "/gallery" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
@@ -148,7 +149,7 @@ export default function Navbar() {
               const active = pathname === link.href;
 
               return (
-                <Link key={link.name} href={link.href}>
+                <Link key={link.name} href={link.href} aria-current={active ? "page" : undefined}>
                   <div className="relative group cursor-pointer text-sm font-semibold tracking-wide">
                       <span className="text-[#51463e] group-hover:text-[#2b1238] transition">
                       {link.name}
@@ -285,7 +286,7 @@ export default function Navbar() {
 
             <div className="mt-10 flex flex-col gap-6 text-lg font-medium">
               {navLinks.map((link) => (
-                <Link key={link.name} href={link.href}>
+                <Link key={link.name} href={link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={() => setMenuOpen(false)}>
                   {link.name}
                 </Link>
               ))}

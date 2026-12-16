@@ -17,12 +17,14 @@ import {
   ExternalLink,
   ShoppingCart,
   Tag,
+  Images,
 } from "lucide-react";
 import type { SessionPayload } from "@/server/lib/auth";
 
 const navItems = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/dashboard/products", label: "Products", icon: Package },
+  { href: "/admin/dashboard/gallery", label: "Gallery", icon: Images },
   { href: "/admin/dashboard/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/dashboard/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/dashboard/messages", label: "Messages", icon: Mail },

@@ -7,6 +7,7 @@ const requiredColumns: Record<string, string[]> = {
   products: ["id", "name", "price", "quantity", "description", "image", "image_alt", "category", "colors", "featured", "bestseller"],
   messages: ["id", "name", "email", "message", "read", "replied", "created_at"],
   newsletter_subscribers: ["id", "email", "consented_at", "created_at", "active"],
+  gallery_media: ["id", "media_type", "media_url", "thumbnail_url", "category", "title", "description", "alt", "featured", "display_order", "shape", "created_at", "updated_at"],
   orders: [
     "id", "product_id", "quantity", "total_price", "product_color", "customer_name", "customer_email",
     "customer_address", "customer_city", "coupon_code", "discount_amount", "status", "payment_method",
@@ -29,7 +30,7 @@ async function main() {
     SELECT table_name, column_name
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name IN ('products', 'orders', 'messages', 'newsletter_subscribers', 'coupons', 'users', 'password_reset_tokens', 'logs')
+      AND table_name IN ('products', 'orders', 'messages', 'newsletter_subscribers', 'gallery_media', 'coupons', 'users', 'password_reset_tokens', 'logs')
   ` as Array<{ table_name: string; column_name: string }>;
   const actual = new Map<string, Set<string>>();
   for (const row of rows) {

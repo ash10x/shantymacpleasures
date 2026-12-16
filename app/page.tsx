@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { getProducts } from "@/server/actions/getProducts";
 import HomeClient from "./HomeClient";
+import { getGalleryItems } from "@/server/actions/galleryMedia";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Intimate Essentials, Thoughtfully Chosen",
@@ -12,6 +15,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const catalog = await getProducts();
+  const galleryItems = await getGalleryItems();
   const available = catalog.filter((product) => product.quantity > 0);
   const newestFirst = [...available].sort((a, b) => b.id - a.id);
   const featuredProducts = [
@@ -24,5 +28,5 @@ export default async function HomePage() {
     const product = available.find((item) => item.category === name)!;
     return { name, image: product.image, alt: product.imageAlt || `${name} collection` };
   });
-  return <HomeClient featuredProducts={featuredProducts} newArrivals={newArrivals} categories={categories} />;
+  return <HomeClient featuredProducts={featuredProducts} newArrivals={newArrivals} categories={categories} galleryItems={galleryItems} />;
 }
