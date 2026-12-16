@@ -38,6 +38,10 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
+function parseColorOptions(value: string) {
+  return value.split(/[\n,]/).map((color) => color.trim()).filter(Boolean);
+}
+
 const inventoryColumns = ["id", "name", "price", "quantity", "description", "image", "imageAlt", "category", "colors", "featured", "bestseller"] as const;
 
 function parseInventoryCsv(source: string): Array<{ id?: number; product: ProductInput }> {
@@ -106,6 +110,8 @@ export default function ProductsClient({ products }: { products: Product[] }) {
   const [editing, setEditing] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<ProductInput>(empty);
+  const [colorDraft, setColorDraft] = useState("");
+  const [numericDrafts, setNumericDrafts] = useState({ price: "0", quantity: "0" });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -155,6 +161,8 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
   const openAdd = () => {
     setForm(empty);
+    setColorDraft("");
+    setNumericDrafts({ price: "0", quantity: "0" });
     setAdding(true);
     setEditing(null);
     setError("");
@@ -166,13 +174,17 @@ export default function ProductsClient({ products }: { products: Product[] }) {
       price: p.price,
       quantity: p.quantity,
       description: p.description,
-      image: absoluteImageUrl(p.image),
+      // Keep local /products paths intact when saving; absoluteImageUrl is only
+      // needed by the preview and CSV export.
+      image: p.image,
       imageAlt: p.imageAlt,
       category: p.category,
       colors: p.colors ?? [],
       featured: p.featured,
       bestseller: p.bestseller,
     });
+    setColorDraft((p.colors ?? []).join("\n"));
+    setNumericDrafts({ price: String(p.price), quantity: String(p.quantity) });
     setEditing(p);
     setAdding(false);
     setError("");
@@ -185,12 +197,28 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
   const handleSave = () => {
     setError("");
+    for (const key of ["price", "quantity"] as const) {
+      if (!/^\d+$/.test(numericDrafts[key]) || !Number.isSafeInteger(Number(numericDrafts[key]))) {
+        setError(`${key === "price" ? "Price" : "Quantity"} must be a non-negative whole number.`);
+        return;
+      }
+    }
+    const colors = parseColorOptions(colorDraft);
+    if (colors.length > 20) {
+      setError("Add no more than 20 color options.");
+      return;
+    }
+    if (new Set(colors.map((color) => color.toLocaleLowerCase())).size !== colors.length) {
+      setError("Each color option must be unique.");
+      return;
+    }
+    const productForm = { ...form, price: Number(numericDrafts.price), quantity: Number(numericDrafts.quantity), colors };
     startTransition(async () => {
       try {
         if (editing) {
-          await updateProduct(editing.id, form);
+          await updateProduct(editing.id, productForm);
         } else {
-          await createProduct(form);
+          await createProduct(productForm);
         }
         closeForm();
         refresh();
@@ -214,9 +242,10 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
   const field = (key: keyof ProductInput, label: string, type = "text", listId?: string) => (
     <div>
-      <label className="admin-kicker mb-1 block">{label}</label>
+      <label className="admin-kicker mb-1 block" htmlFor={`product-${key}`}>{label}</label>
       {type === "textarea" ? (
         <textarea
+          id={`product-${key}`}
           value={form[key] as string}
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
           rows={3}
@@ -231,11 +260,14 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         />
       ) : (
         <input
+          id={`product-${key}`}
           type={type}
-          value={form[key] as string | number}
-          onChange={(e) =>
-            setForm({ ...form, [key]: type === "number" ? Number(e.target.value) : e.target.value })
-          }
+          min={type === "number" ? 0 : undefined}
+          step={type === "number" ? 1 : undefined}
+          value={type === "number" ? numericDrafts[key as "price" | "quantity"] : form[key] as string}
+          onChange={(e) => type === "number"
+            ? setNumericDrafts({ ...numericDrafts, [key as "price" | "quantity"]: e.target.value })
+            : setForm({ ...form, [key]: e.target.value })}
           className="admin-field"
           list={listId}
         />
@@ -305,13 +337,13 @@ export default function ProductsClient({ products }: { products: Product[] }) {
               <label className="admin-kicker mb-1 block" htmlFor="product-colors">Available Colors</label>
               <textarea
                 id="product-colors"
-                value={form.colors.join("\n")}
-                onChange={(e) => setForm({ ...form, colors: e.target.value.split("\n").map((color) => color.trim()).filter(Boolean) })}
+                value={colorDraft}
+                onChange={(e) => setColorDraft(e.target.value)}
                 rows={3}
                 placeholder={"Black\nRose\nLavender"}
                 className="admin-textarea"
               />
-              <p className="mt-1 text-xs text-slate-500">Enter one option per line. Leave blank if the product has no color options.</p>
+              <p className="mt-1 text-xs text-slate-500">Enter one option per line or separate options with commas. Up to 20 colors; leave blank if there are no color options.</p>
             </div>
             <div className="sm:col-span-2">
               <label className="admin-kicker mb-1 block" htmlFor="product-image-url">Image URL</label>
