@@ -43,7 +43,7 @@ body {
 .gallery-filter { min-height: 42px; border: 1px solid #e6dce5; border-radius: 999px; padding: .6rem 1rem; background: transparent; color: #574b59; font-size: .82rem; transition: color .2s, background .2s, border-color .2s; cursor: pointer; }
 .gallery-filter:hover, .gallery-filter:focus-visible { border-color: #8c367e; color: #70206c; outline: none; }
 .gallery-filter.is-active { border-color: #2b1238; background: #2b1238; color: white; }
-.gallery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; gap: 1rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-flow: row; gap: 1rem; }
 .gallery-card { min-width: 0; aspect-ratio: 1; margin: 0; overflow: hidden; background: #eee6e9; }
 .gallery-image-button { position: relative; display: block; width: 100%; height: 100%; min-height: 100%; overflow: hidden; border: 0; padding: 0; background: #eee6e9; text-align: left; cursor: zoom-in; }
 .gallery-image { object-fit: cover; transition: transform .65s cubic-bezier(.2,.7,.2,1); }
@@ -94,7 +94,7 @@ body {
 .home-gallery-tile-5 { display: none; }
 @media (max-width: 760px) {
   .gallery-collection { padding: 4.5rem 1rem 5rem; }
-  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
   .gallery-card-caption { opacity: 1; padding: 2.5rem .7rem .7rem; }
   .gallery-card-caption strong { font-size: 1rem; }
   .gallery-lightbox { grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; gap: .35rem; padding: 4rem .5rem 1rem; }
@@ -112,11 +112,12 @@ body {
   .home-gallery-tile-5 { display: block; grid-column: 2; grid-row: 3; }
 }
 @media (min-width: 761px) and (max-width: 1024px) {
-  .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
   .gallery-filters { gap: .4rem; }
   .gallery-filter { min-height: 38px; padding: .5rem .72rem; font-size: .74rem; }
+  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gallery-lightbox { grid-template-columns: 2rem minmax(0, 1fr) 2rem; gap: .15rem; padding-inline: .25rem; }
   .lightbox-arrow { width: 32px; height: 32px; }
 }
