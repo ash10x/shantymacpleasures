@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { galleryCategories, type GalleryItem } from "./galleryData";
+import GalleryVideoPreview from "./GalleryVideoPreview";
 
 function getVideoEmbedUrl(value: string) {
   try {
@@ -25,6 +26,7 @@ function getVideoEmbedUrl(value: string) {
 }
 
 function GalleryMedia({ item, large = false }: { item: GalleryItem; large?: boolean }) {
+  if (item.mediaType === "video" && !large) return <GalleryVideoPreview item={item} />;
   if (item.mediaType === "video" && large) {
     const embedUrl = getVideoEmbedUrl(item.imageUrl);
     return embedUrl

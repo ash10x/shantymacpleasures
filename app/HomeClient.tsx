@@ -10,6 +10,7 @@ import { formatMoney } from "@/server/lib/money";
 import { useCart } from "@/app/context/cartContext";
 import CatalogImage from "@/app/components/CatalogImage";
 import type { GalleryItem } from "@/app/gallery/galleryData";
+import GalleryVideoPreview from "@/app/gallery/GalleryVideoPreview";
 
 type Product = typeof products.$inferSelect;
 type Category = { name: string; image: string; alt: string };
@@ -84,7 +85,7 @@ export default function HomeClient({ featuredProducts, newArrivals, categories, 
     </section>}
     <section className="home-gallery-preview">
       <div className="home-gallery-heading"><div><p className="gallery-eyebrow">THE SHANTYMAC EXPERIENCE</p><h2>A World of <span>Intimate Elegance</span></h2><p>Explore a collection of moments, inspiration, and thoughtfully selected essentials that celebrate confidence, self-expression, and personal wellness.</p></div><Link href="/gallery" className="gallery-shop-link">Explore Our Gallery <span aria-hidden="true">→</span></Link></div>
-      <div className="home-gallery-grid">{galleryItems.filter((item) => item.featured).slice(0, 5).map((item, index) => <Link key={item.id} href="/gallery" className={`home-gallery-tile home-gallery-tile-${index + 1}`} aria-label={`Explore gallery: ${item.title}`}>{item.mediaType === "image" || item.thumbnailUrl ? <Image src={item.thumbnailUrl || item.imageUrl} alt={item.alt} fill sizes="(max-width: 700px) 50vw, 32vw" loading="lazy" unoptimized={/^https?:\/\//i.test(item.thumbnailUrl || item.imageUrl)} className="object-cover transition-transform duration-700 group-hover:scale-105" /> : <span className="home-gallery-video-placeholder" aria-hidden="true">▶ VIDEO</span>}{item.mediaType === "video" && <span className="home-gallery-play" aria-hidden="true">▶</span>}<span>{item.title}</span></Link>)}</div>
+      <div className="home-gallery-grid">{galleryItems.filter((item) => item.featured).slice(0, 5).map((item, index) => <Link key={item.id} href="/gallery" className={`home-gallery-tile home-gallery-tile-${index + 1}`} aria-label={`Explore gallery: ${item.title}`}>{item.mediaType === "video" ? <GalleryVideoPreview item={item} /> : <Image src={item.thumbnailUrl || item.imageUrl} alt={item.alt} fill sizes="(max-width: 700px) 50vw, 32vw" loading="lazy" unoptimized={/^https?:\/\//i.test(item.thumbnailUrl || item.imageUrl)} className="object-cover transition-transform duration-700 group-hover:scale-105" />}{item.mediaType === "video" && <span className="home-gallery-play" aria-hidden="true">▶</span>}<span>{item.title}</span></Link>)}</div>
     </section>
     <section className="flex min-h-[610px] flex-col items-center justify-center bg-white px-6 py-28 text-center">
       <motion.h2 {...reveal} className="max-w-5xl text-4xl font-bold leading-tight text-black sm:text-5xl lg:text-6xl">Discover What You&apos;ve Been Missing</motion.h2>
