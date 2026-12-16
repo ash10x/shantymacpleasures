@@ -80,6 +80,10 @@ export async function getProductCategories(): Promise<ProductCategory[]> {
   return (await readCategories()).categories;
 }
 
+export async function getProductCategoryOptions() {
+  return readCategories();
+}
+
 export async function getCategoryAdminData() {
   const session = await getAdminSession();
   if (!session) throw new Error("Unauthorized");

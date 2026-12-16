@@ -105,7 +105,7 @@ function parseInventoryCsv(source: string): Array<{ id?: number; product: Produc
   });
 }
 
-export default function ProductsClient({ products, categories }: { products: Product[]; categories: string[] }) {
+export default function ProductsClient({ products, categories, categoryManagementConfigured }: { products: Product[]; categories: string[]; categoryManagementConfigured: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState<Product | null>(null);
@@ -326,11 +326,19 @@ export default function ProductsClient({ products, categories }: { products: Pro
             {field("name", "Name")}
             <div>
               <label className="admin-kicker mb-1 block" htmlFor="product-category">Category</label>
-              <select id="product-category" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="admin-select">
-                {!form.category && <option value="">Choose a category</option>}
-                {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-              {categoryOptions.length === 0 && <Link href="/admin/dashboard/categories" className="mt-1 inline-block text-xs text-purple-700 underline">Create a category first</Link>}
+              {categoryManagementConfigured ? (
+                <select id="product-category" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="admin-select">
+                  {!form.category && <option value="">Choose a category</option>}
+                  {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              ) : (
+                <>
+                  <input id="product-category" type="text" list="product-category-options" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className="admin-field" placeholder="Enter a category" />
+                  <datalist id="product-category-options">{categoryOptions.map((name) => <option key={name} value={name} />)}</datalist>
+                  <p className="mt-1 text-xs text-amber-700">Category setup is pending. You can still enter a new category here; the migration will preserve it.</p>
+                </>
+              )}
+              {categoryManagementConfigured && categoryOptions.length === 0 && <Link href="/admin/dashboard/categories" className="mt-1 inline-block text-xs text-purple-700 underline">Create a category first</Link>}
             </div>
             {field("price", "Price (JMD)", "number")}
             {field("quantity", "Quantity", "number")}
