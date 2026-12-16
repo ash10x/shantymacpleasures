@@ -113,6 +113,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [form, setForm] = useState<ProductInput>(empty);
   const [colorDraft, setColorDraft] = useState("");
   const [numericDrafts, setNumericDrafts] = useState({ price: "0", quantity: "0" });
+  const [isImageUploading, setIsImageUploading] = useState(false);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -226,6 +227,51 @@ export default function ProductsClient({ products, categories, categoryManagemen
     });
   };
 
+  const uploadProductImage = async (file: File | undefined, input: HTMLInputElement) => {
+    if (!file) return;
+    setError("");
+    if (file.size < 1 || file.size > 10 * 1024 * 1024) {
+      setError("Choose an image smaller than 10 MB.");
+      input.value = "";
+      return;
+    }
+    setIsImageUploading(true);
+    try {
+      const signatureResponse = await fetch("/api/admin/products/upload-signature", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: file.type, size: file.size }),
+      });
+      const signatureData = await signatureResponse.json().catch(() => ({}));
+      if (!signatureResponse.ok) throw new Error(signatureData.error || "Could not authorize the image upload.");
+
+      const cloudinaryForm = new FormData();
+      cloudinaryForm.append("file", file);
+      cloudinaryForm.append("api_key", signatureData.apiKey);
+      cloudinaryForm.append("timestamp", String(signatureData.timestamp));
+      cloudinaryForm.append("folder", signatureData.folder);
+      cloudinaryForm.append("public_id", signatureData.publicId);
+      cloudinaryForm.append("allowed_formats", signatureData.allowedFormats);
+      cloudinaryForm.append("signature", signatureData.signature);
+
+      const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureData.cloudName)}/image/upload`, {
+        method: "POST",
+        body: cloudinaryForm,
+      });
+      const uploadResult = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok) throw new Error(uploadResult.error?.message || "Cloudinary could not upload this image.");
+      if (typeof uploadResult.secure_url !== "string" || !uploadResult.public_id?.startsWith("shantymac/")) {
+        throw new Error("Cloudinary returned an unexpected image location.");
+      }
+      setForm((current) => ({ ...current, image: uploadResult.secure_url }));
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    } finally {
+      setIsImageUploading(false);
+      input.value = "";
+    }
+  };
+
   const handleDelete = (id: number) => {
     startTransition(async () => {
       try {
@@ -302,7 +348,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
             <FileUp size={16} /> Import CSV
           </button>
           <input ref={importInput} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => void handleImportFile(e.target.files?.[0])} />
-          <button onClick={openAdd} className="admin-button-primary">
+          <button onClick={openAdd} disabled={isPending || isImageUploading} className="admin-button-primary disabled:opacity-60">
             <Plus size={16} /> Add Product
           </button>
         </div>
@@ -320,7 +366,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
         <div className="admin-panel admin-panel-body">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-800">{editing ? "Edit Product" : "New Product"}</h2>
-            <button onClick={closeForm} className="admin-button-ghost p-2"><X size={18} /></button>
+            <button onClick={closeForm} disabled={isImageUploading} className="admin-button-ghost p-2 disabled:opacity-40"><X size={18} /></button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {field("name", "Name")}
@@ -355,18 +401,17 @@ export default function ProductsClient({ products, categories, categoryManagemen
               <p className="mt-1 text-xs text-slate-500">Enter one option per line or separate options with commas. Up to 20 colors; leave blank if there are no color options.</p>
             </div>
             <div className="sm:col-span-2">
-              <label className="admin-kicker mb-1 block" htmlFor="product-image-url">Image URL</label>
+              <label className="admin-kicker mb-1 block" htmlFor="product-image-file">Product image</label>
               <input
-                id="product-image-url"
-                type="text"
-                required
-                maxLength={2048}
-                value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                placeholder="https://example.com/product-image.jpg or /products/image.jpg"
+                id="product-image-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                disabled={isPending || isImageUploading}
+                onChange={(event) => void uploadProductImage(event.target.files?.[0], event.currentTarget)}
                 className="admin-field"
               />
-              <p className="mt-1 text-xs text-slate-500">Enter a public HTTPS link or an image path from the public/products folder.</p>
+              <p className="mt-1 text-xs text-slate-500">Choose a JPEG, PNG, WebP, or AVIF file up to 10 MB. Uploads are stored in Cloudinary under <code>shantymac</code>.</p>
+              {isImageUploading && <p role="status" className="mt-2 text-xs font-medium text-purple-700">Uploading image to Cloudinary…</p>}
               {form.image && (/^https:\/\//i.test(form.image) || /^\/products\/[a-z0-9._-]+\.(?:jpe?g|png|webp|avif)$/i.test(form.image)) && (
                 <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
                   <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-slate-100">
@@ -384,16 +429,16 @@ export default function ProductsClient({ products, categories, categoryManagemen
             </div>
           </div>
           <div className="mt-6 flex justify-end gap-3">
-            <button onClick={closeForm} className="admin-button-secondary">
+            <button onClick={closeForm} disabled={isImageUploading} className="admin-button-secondary disabled:opacity-60">
               Cancel
             </button>
             <button
               onClick={handleSave}
-              disabled={isPending}
+              disabled={isPending || isImageUploading || !form.image}
               className="admin-button-primary disabled:opacity-60"
             >
-              {isPending ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-              {editing ? "Save Changes" : "Create Product"}
+              {isPending || isImageUploading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {isImageUploading ? "Uploading Image" : editing ? "Save Changes" : "Create Product"}
             </button>
           </div>
         </div>
