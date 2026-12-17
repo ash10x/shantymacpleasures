@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { CreditCard, LockKeyhole, Zap, ArrowDown } from "lucide-react";
+import { CreditCard, LockKeyhole, Zap, ArrowDown, ArrowRight } from "lucide-react";
 import type { products } from "@/server/schema";
 import { formatMoney } from "@/server/lib/money";
 import { useCart } from "@/app/context/cartContext";
@@ -105,9 +105,20 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
       <div className="home-gallery-heading"><div><p className="gallery-eyebrow">THE SHANTYMAC EXPERIENCE</p><h2>A World of <span>Intimate Elegance</span></h2><p>Explore a collection of moments, inspiration, and thoughtfully selected essentials that celebrate confidence, self-expression, and personal wellness.</p></div><Link href="/gallery" className="gallery-shop-link">Explore Our Gallery <span aria-hidden="true">→</span></Link></div>
       <div className="home-gallery-grid">{galleryItems.filter((item) => item.featured).slice(0, 5).map((item, index) => <Link key={item.id} href="/gallery" className={`home-gallery-tile home-gallery-tile-${index + 1}`} aria-label={`Explore gallery: ${item.title}`}>{item.mediaType === "video" ? <GalleryVideoPreview item={item} /> : <Image src={item.thumbnailUrl || item.imageUrl} alt={item.alt} fill sizes="(max-width: 700px) 50vw, 32vw" loading="lazy" unoptimized={/^https?:\/\//i.test(item.thumbnailUrl || item.imageUrl)} className="object-cover transition-transform duration-700 group-hover:scale-105" />}{item.mediaType === "video" && <span className="home-gallery-play" aria-hidden="true">▶</span>}<span>{item.title}</span></Link>)}</div>
     </section>
-    <section className="flex min-h-[610px] flex-col items-center justify-center bg-[var(--cp-bg)] px-6 py-28 text-center">
-      <motion.h2 {...reveal} className="max-w-5xl text-4xl font-bold leading-tight text-[var(--cp-heading)] sm:text-5xl lg:text-6xl">Discover What You&apos;ve Been Missing</motion.h2>
-      <Link href="/shop" className="mt-12 inline-flex min-h-[70px] items-center rounded-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-12 text-lg font-medium text-white shadow-lg transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--cp-primary)]">Start Exploring</Link>
+    <section className="home-discover">
+      <motion.div {...reveal} className="home-discover-panel">
+        <div className="home-discover-inner">
+          <p className="home-discover-eyebrow">The ShantyMac Edit</p>
+          <h2 className="home-discover-title">Discover What You&apos;ve <span>Been Missing</span></h2>
+          <p className="home-discover-copy">Thoughtfully chosen essentials, delivered with care and complete discretion.</p>
+          <Link href="/shop" className="home-discover-cta">Start Exploring <ArrowRight size={18} aria-hidden="true" /></Link>
+          <ul className="home-discover-meta">
+            <li>Curated for you</li>
+            <li>Discreet packaging</li>
+            <li>Secure checkout</li>
+          </ul>
+        </div>
+      </motion.div>
     </section>
   </main>;
 }
