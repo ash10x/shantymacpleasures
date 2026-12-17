@@ -9,7 +9,8 @@ import { motion } from "framer-motion";
 import { Loader2, Tag, Check, AlertCircle } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
 
-type ShippingOption = { id: number; name: string; description: string; price: number };
+type ShippingSubOption = { id: number; name: string; description: string; price: number };
+type ShippingOption = { id: number; name: string; description: string; price: number; subOptions: ShippingSubOption[] };
 
 function getErrMsg(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong.";
@@ -40,7 +41,8 @@ export default function CheckoutPage() {
   const [quote, setQuote] = useState<null | { key: string; data: { lines: Array<{ id: number; name: string; color: string; quantity: number; lineTotal: number }>; subtotal: number; discount: number; shipping: number; shippingName: string | null; total: number } }>(null);
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
   const [shippingOptionsLoaded, setShippingOptionsLoaded] = useState(false);
-  const [shippingOptionId, setShippingOptionId] = useState<number | null>(null);
+  const [shippingMainId, setShippingMainId] = useState<number | null>(null);
+  const [shippingSubId, setShippingSubId] = useState<number | null>(null);
   const [quoteErrorState, setQuoteError] = useState<null | { key: string; message: string }>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -49,7 +51,8 @@ export default function CheckoutPage() {
       .then((result: { options?: ShippingOption[] }) => {
         const options = Array.isArray(result.options) ? result.options : [];
         setShippingOptions(options);
-        setShippingOptionId(options.length > 0 ? options[0].id : null);
+        setShippingMainId(options.length > 0 ? options[0].id : null);
+        setShippingSubId(options.length > 0 ? (options[0].subOptions?.[0]?.id ?? null) : null);
       })
       .catch(() => setShippingOptions([]))
       .finally(() => setShippingOptionsLoaded(true));
@@ -67,8 +70,20 @@ export default function CheckoutPage() {
   );
   const cartInput = cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color }));
   const cartSignature = JSON.stringify(cartInput);
+  const selectedMainShipping = shippingOptions.find((option) => option.id === shippingMainId) ?? null;
+  const selectedSubShipping = selectedMainShipping?.subOptions.find((option) => option.id === shippingSubId) ?? null;
+  const shippingOptionId = selectedMainShipping
+    ? selectedMainShipping.subOptions.length > 0
+      ? (selectedSubShipping?.id ?? null)
+      : selectedMainShipping.id
+    : null;
+  const selectedShipping = selectedMainShipping
+    ? {
+        name: selectedSubShipping ? `${selectedMainShipping.name} — ${selectedSubShipping.name}` : selectedMainShipping.name,
+        price: selectedSubShipping ? selectedSubShipping.price : selectedMainShipping.price,
+      }
+    : null;
   const quoteKey = JSON.stringify([cartSignature, couponCode, shippingOptionId]);
-  const selectedShipping = shippingOptions.find((option) => option.id === shippingOptionId) ?? null;
   const currentQuote = quote?.key === quoteKey ? quote.data : null;
   const quoteError = quoteErrorState?.key === quoteKey ? quoteErrorState.message : "";
 
@@ -147,7 +162,7 @@ export default function CheckoutPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
-    if (shippingOptions.length > 0 && shippingOptionId === null) { setError("Choose a shipping option."); return; }
+    if (shippingOptions.length > 0 && shippingOptionId === null) { setError(selectedMainShipping ? "Choose a shipping sub-option." : "Choose a shipping option."); return; }
     setError("");
     startTransition(async () => {
       try {
@@ -243,18 +258,39 @@ export default function CheckoutPage() {
               ) : shippingOptions.length === 0 ? (
                 <p className="text-sm text-[var(--cp-text)]/60">Shipping will be confirmed with your order.</p>
               ) : (
-                shippingOptions.map((option) => (
-                  <label key={option.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${shippingOptionId === option.id ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
-                    <input type="radio" name="shippingOption" value={option.id} required checked={shippingOptionId === option.id} onChange={() => setShippingOptionId(option.id)} className="mt-1 shrink-0" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex items-start justify-between gap-3">
-                        <span className="text-sm font-semibold">{option.name}</span>
-                        <span className="shrink-0 text-sm font-semibold">{option.price === 0 ? "Free" : formatMoney(option.price)}</span>
-                      </span>
-                      {option.description && <span className="text-sm text-[var(--cp-text)]/60">{option.description}</span>}
-                    </span>
-                  </label>
-                ))
+                shippingOptions.map((option) => {
+                  const selected = shippingMainId === option.id;
+                  return (
+                    <div key={option.id} className="space-y-2">
+                      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${selected ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
+                        <input type="radio" name="shippingOption" value={option.id} required checked={selected} onChange={() => { setShippingMainId(option.id); setShippingSubId(option.subOptions[0]?.id ?? null); }} className="mt-1 shrink-0" />
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="flex items-start justify-between gap-3">
+                            <span className="text-sm font-semibold">{option.name}</span>
+                            <span className="shrink-0 text-sm font-semibold">{option.subOptions.length > 0 ? "From " + formatMoney(Math.min(...option.subOptions.map((sub) => sub.price))) : option.price === 0 ? "Free" : formatMoney(option.price)}</span>
+                          </span>
+                          {option.description && <span className="text-sm text-[var(--cp-text)]/60">{option.description}</span>}
+                        </span>
+                      </label>
+                      {selected && option.subOptions.length > 0 && (
+                        <div className="ml-6 space-y-2 border-l border-[var(--cp-border)]/15 pl-3">
+                          {option.subOptions.map((sub) => (
+                            <label key={sub.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition ${shippingSubId === sub.id ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
+                              <input type="radio" name="shippingSubOption" value={sub.id} required checked={shippingSubId === sub.id} onChange={() => setShippingSubId(sub.id)} className="mt-1 shrink-0" />
+                              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="flex items-start justify-between gap-3">
+                                  <span className="text-sm font-medium">{sub.name}</span>
+                                  <span className="shrink-0 text-sm font-semibold">{sub.price === 0 ? "Free" : formatMoney(sub.price)}</span>
+                                </span>
+                                {sub.description && <span className="text-xs text-[var(--cp-text)]/60">{sub.description}</span>}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </fieldset>
 
