@@ -133,13 +133,13 @@ export default function Navbar() {
   return (
     <>
       <nav
-        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 z-50 h-20 w-full transition-all duration-300 ${
           scrolled
             ? "py-2 bg-[var(--cp-nav)]/95 backdrop-blur-xl shadow-sm"
             : "py-3 bg-[var(--cp-nav)]/85 backdrop-blur-md"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4">
           {/* LOGO */}
           <Link href="/" aria-label="ShantyMac Pleasures home" className="shrink-0"><Image src="/logo/logo.png" alt="ShantyMac Pleasures" width={72} height={72} style={{ height: "auto" }} className="object-contain" /></Link>
 
