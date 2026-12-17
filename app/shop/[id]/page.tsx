@@ -55,26 +55,26 @@ export default async function ProductPage({
   };
 
   return (
-    <div className="relative max-w-5xl mx-auto px-6 py-36">
+    <div className="relative mx-auto max-w-5xl overflow-x-clip px-4 pb-20 pt-28 sm:px-6 sm:pb-24 sm:pt-36">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c") }} />
       {/* Back link */}
       <Link
         href="/shop"
-        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[var(--cp-primary)] transition-colors mb-8 group"
+        className="group mb-5 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--cp-muted)] transition-colors hover:text-[var(--cp-primary)] sm:mb-8"
       >
         <span className="group-hover:-translate-x-1 transition-transform">←</span>
         Back to Shop
       </Link>
 
       {/* Ambient glow */}
-      <div className="absolute w-md h-112 bg-[var(--cp-secondary)]/20 blur-[120px] rounded-full top-10 -left-32 pointer-events-none" />
-      <div className="absolute w-md h-112 bg-[var(--cp-accent)]/20 blur-[120px] rounded-full bottom-0 -right-32 pointer-events-none" />
+      <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-[var(--cp-secondary)]/20 blur-[80px] sm:-left-32 sm:h-112 sm:w-md sm:blur-[120px]" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-[var(--cp-accent)]/20 blur-[80px] sm:-right-32 sm:h-112 sm:w-md sm:blur-[120px]" />
 
-      <div className="relative bg-[var(--cp-card)]/90 backdrop-blur rounded-3xl border border-[var(--cp-border)] shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-0">
+      <div className="relative grid grid-cols-1 gap-0 overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/90 shadow-xl backdrop-blur sm:rounded-3xl md:grid-cols-2">
         {/* Product image */}
-        <div className="flex items-center justify-center bg-[var(--cp-surface)] p-10">
-          <div className="relative aspect-square w-full max-w-sm">
+        <div className="flex items-center justify-center bg-[var(--cp-surface)] p-4 sm:p-8 md:p-10">
+          <div className="relative aspect-square w-full max-w-[280px] sm:max-w-sm">
             <CatalogImage
               src={product.image}
               alt={product.imageAlt?.trim() || product.name}
@@ -86,27 +86,27 @@ export default async function ProductPage({
         </div>
 
         {/* Product details */}
-        <div className="flex flex-col justify-between p-10">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-widest text-[var(--cp-primary)]">
+        <div className="flex min-w-0 flex-col justify-between p-5 sm:p-8 md:p-10">
+          <div className="min-w-0">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--cp-primary)] sm:text-xs">
               {product.category}
             </span>
-            <h1 className="mt-2 text-3xl font-semibold text-[var(--cp-heading)]">
+            <h1 className="mt-2 break-words text-2xl font-semibold leading-tight text-[var(--cp-heading)] sm:text-3xl">
               {product.name}
             </h1>
-            {product.colors.length > 0 && <p className="mt-3 text-sm text-gray-600">Available colors: {product.colors.join(", ")}</p>}
-            <p className="mt-4 text-gray-500 text-sm leading-relaxed">
+            {product.colors.length > 0 && <p className="mt-3 break-words text-sm text-[var(--cp-muted)]">Available colors: {product.colors.join(", ")}</p>}
+            <p className="mt-3 break-words text-sm leading-relaxed text-[var(--cp-muted)] sm:mt-4">
               {product.description}
             </p>
-            <p className="mt-6 text-2xl font-bold bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">
+            <p className="mt-5 bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-2xl font-bold text-transparent sm:mt-6">
               <ProductPrice amountJmd={product.price} />
             </p>
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-[var(--cp-muted)]">
               {product.quantity > 0 ? `${product.quantity} in stock` : "Out of stock"}
             </p>
           </div>
 
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <AddToCartButton
               id={product.id}
               name={product.name}

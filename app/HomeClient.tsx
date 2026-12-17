@@ -65,34 +65,66 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
       <div aria-hidden="true" className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[11px] text-[var(--cp-muted)]">Scroll<ArrowDown size={14} /></div>
     </section>}
     {campaignSections.map((section: any) => <section key={section.key} className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20" style={{ backgroundColor: section.background || "transparent" }}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-bold" style={{ color: theme.primary }}>{section.title}</h2>{section.description && <p className="mt-2 max-w-2xl">{section.description}</p>}</div>{section.categories?.length > 0 && <Link href={`/shop?category=${encodeURIComponent(section.categories[0])}`} className="underline underline-offset-4">Shop collection</Link>}</div>{section.image && <img src={section.image} alt="" className="mb-6 max-h-80 w-full rounded-2xl object-cover" />}<div className="grid grid-cols-2 gap-4 md:grid-cols-4">{campaignProducts(section).slice(0, section.limit || 4).map((product: Product) => <Link key={product.id} href={`/shop/${product.id}`} className="rounded-2xl bg-[var(--cp-card)] p-4 text-[var(--cp-text)] shadow-sm"><CatalogImage src={product.image} alt={product.imageAlt || product.name} width={360} height={360} className="h-44 w-full object-contain"/><h3 className="mt-2 font-semibold">{product.name}</h3><p>{formatMoney(product.price)}</p><p className="text-xs">{product.quantity > 0 ? "Available" : "Sold out"}</p></Link>)}</div></section>)}
-    {featuredProducts.length > 0 && <section className="mx-auto max-w-[1380px] px-6 pb-20 pt-24 md:px-10 md:pb-28 md:pt-28">
-      <motion.h2 {...reveal} className="mb-14 text-3xl font-bold text-[var(--cp-heading)] sm:text-4xl">Featured Products</motion.h2>
-      <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-        {featuredProducts.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="group min-w-0 overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] shadow-[0_5px_22px_rgba(43,18,56,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(43,18,56,0.12)]">
-          <Link href={`/shop/${product.id}`} className="block">
-            <div className="relative aspect-square overflow-hidden bg-[var(--cp-surface)]">
-              <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-6 transition-transform duration-500 group-hover:scale-[1.03]" />
-              {(product.bestseller || product.featured) && <span className="absolute left-4 top-4 rounded-full bg-[var(--cp-primary)] px-3 py-1.5 text-xs text-white">{product.bestseller ? "Bestseller" : "Featured"}</span>}
-              {product.quantity <= 0 && <span className="absolute bottom-4 left-4 rounded-full bg-black/80 px-3 py-1.5 text-xs text-white">Sold out</span>}
-            </div>
-            <div className="px-5 pb-2 pt-4"><h3 className="truncate text-lg font-bold text-[var(--cp-heading)]">{product.name}</h3><p className="mt-1 text-base text-[var(--cp-muted)]">{formatMoney(product.price)}</p></div>
-          </Link>
-          {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="mx-5 mb-5 mt-3 flex min-h-12 items-center justify-center rounded-lg bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-sm font-semibold text-white">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="mx-5 mb-5 mt-3 flex min-h-12 w-[calc(100%-2.5rem)] items-center justify-center rounded-lg bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-sm font-semibold text-white disabled:opacity-50">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
-        </motion.article>)}
+    {featuredProducts.length > 0 && <section className="home-products home-featured">
+      <div className="home-products-inner">
+        <motion.div {...reveal} className="home-products-head">
+          <div>
+            <p className="home-products-eyebrow">Curated for you</p>
+            <h2 className="home-products-title">Featured <span>Products</span></h2>
+            <p className="home-products-copy">Our hand-picked essentials, chosen for quality, comfort and confidence.</p>
+          </div>
+          <Link href="/shop" className="home-products-link">View all products <ArrowRight size={16} aria-hidden="true" /></Link>
+        </motion.div>
+        <div className="home-products-grid">
+          {featuredProducts.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="home-product-card group">
+            <Link href={`/shop/${product.id}`} className="home-product-link">
+              <div className="home-product-media">
+                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-6" />
+                {(product.bestseller || product.featured) && <span className="home-product-badge">{product.bestseller ? "Bestseller" : "Featured"}</span>}
+                {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
+              </div>
+              <div className="home-product-info">
+                <h3 className="home-product-name">{product.name}</h3>
+                <p className="home-product-price">{formatMoney(product.price)}</p>
+              </div>
+            </Link>
+            {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
+          </motion.article>)}
+        </div>
       </div>
     </section>}
-    {featuredProducts.length === 0 && <section className="mx-auto max-w-[1380px] px-6 py-20 text-center md:px-10">
-      <h2 className="text-3xl font-bold text-[var(--cp-heading)] sm:text-4xl">Featured Products</h2>
-      <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-[var(--cp-muted)]">No products are currently available. Contact us for assistance or browse the full collection.</p>
-      <Link href="/shop" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[var(--cp-primary)] px-6 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]">Browse the collection</Link>
+    {featuredProducts.length === 0 && <section className="home-products home-featured">
+      <motion.div {...reveal} className="home-products-empty">
+        <p className="home-products-eyebrow">Curated for you</p>
+        <h2 className="home-products-title">Featured <span>Products</span></h2>
+        <p className="home-products-copy">No products are currently available. Contact us for assistance or browse the full collection.</p>
+        <Link href="/shop" className="home-products-link">Browse the collection <ArrowRight size={16} aria-hidden="true" /></Link>
+      </motion.div>
     </section>}
-    {newArrivals.length > 0 && <section className="bg-[var(--cp-surface-2)] px-6 py-20 md:py-24">
-      <div className="mx-auto max-w-[1380px] md:px-4">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-5"><h2 className="text-3xl font-bold text-[var(--cp-heading)] sm:text-4xl">New Arrivals</h2><Link href="/shop" className="text-sm font-medium text-[var(--cp-primary)] underline underline-offset-4">Shop all new arrivals</Link></div>
-        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-          {newArrivals.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="group min-w-0 overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] shadow-[0_5px_22px_rgba(43,18,56,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(43,18,56,0.12)]">
-            <Link href={`/shop/${product.id}`} className="block"><div className="relative aspect-square overflow-hidden bg-[var(--cp-surface)]"><CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-6 transition-transform duration-500 group-hover:scale-[1.03]" />{product.quantity <= 0 && <span className="absolute bottom-4 left-4 rounded-full bg-black/80 px-3 py-1.5 text-xs text-white">Sold out</span>}</div><div className="px-5 pb-2 pt-4"><h3 className="truncate text-lg font-bold text-[var(--cp-heading)]">{product.name}</h3><p className="mt-1 text-base text-[var(--cp-muted)]">{formatMoney(product.price)}</p></div></Link>
-            {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="mx-5 mb-5 mt-3 flex min-h-12 items-center justify-center rounded-lg bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-sm font-semibold text-white">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="mx-5 mb-5 mt-3 flex min-h-12 w-[calc(100%-2.5rem)] items-center justify-center rounded-lg bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-sm font-semibold text-white disabled:opacity-50">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
+    {newArrivals.length > 0 && <section className="home-products home-arrivals">
+      <div className="home-products-inner">
+        <motion.div {...reveal} className="home-products-head">
+          <div>
+            <p className="home-products-eyebrow">Just landed</p>
+            <h2 className="home-products-title">New <span>Arrivals</span></h2>
+            <p className="home-products-copy">The latest additions to the collection. Fresh, elegant and ready to ship.</p>
+          </div>
+          <Link href="/shop" className="home-products-link">Shop all new arrivals <ArrowRight size={16} aria-hidden="true" /></Link>
+        </motion.div>
+        <div className="home-products-grid">
+          {newArrivals.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="home-product-card group">
+            <Link href={`/shop/${product.id}`} className="home-product-link">
+              <div className="home-product-media">
+                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-6" />
+                <span className="home-product-badge">New</span>
+                {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
+              </div>
+              <div className="home-product-info">
+                <h3 className="home-product-name">{product.name}</h3>
+                <p className="home-product-price">{formatMoney(product.price)}</p>
+              </div>
+            </Link>
+            {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
           </motion.article>)}
         </div>
       </div>
