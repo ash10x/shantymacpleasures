@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard,
@@ -19,6 +19,7 @@ import {
   Tag,
   Images,
   Shapes,
+  Megaphone,
 } from "lucide-react";
 import type { SessionPayload } from "@/server/lib/auth";
 
@@ -29,6 +30,11 @@ const navItems = [
   { href: "/admin/dashboard/gallery", label: "Gallery", icon: Images },
   { href: "/admin/dashboard/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/dashboard/coupons", label: "Coupons", icon: Tag },
+  { href: "/admin/dashboard/campaigns?view=dashboard", label: "Campaign Dashboard", icon: Megaphone },
+  { href: "/admin/dashboard/campaigns?view=campaigns", label: "Seasonal Campaigns", icon: Tag },
+  { href: "/admin/dashboard/campaigns?view=templates", label: "Campaign Templates", icon: Shapes },
+  { href: "/admin/dashboard/campaigns?view=banners", label: "Promotional Banners", icon: Images },
+  { href: "/admin/dashboard/campaigns?view=scheduling", label: "Campaign Scheduling", icon: Activity },
   { href: "/admin/dashboard/messages", label: "Messages", icon: Mail },
   { href: "/admin/dashboard/users", label: "Users", icon: Users, superAdminOnly: true },
   { href: "/admin/dashboard/activity", label: "Activity", icon: Activity },
@@ -50,6 +56,8 @@ function DashboardSidebar({
   onLogout,
   onNavigate,
 }: Readonly<DashboardSidebarProps>) {
+  const searchParams = useSearchParams();
+  const currentView = searchParams.get("view") || "dashboard";
   const visibleNav = navItems.filter(
     (item) => !item.superAdminOnly || session.role === "super_admin",
   );
@@ -70,10 +78,14 @@ function DashboardSidebar({
 
       <nav className="flex-1 space-y-1 px-3 py-4">
         {visibleNav.map(({ href, label, icon: Icon }) => {
-          const isIndex = href === "/admin/dashboard";
-          const active = isIndex
-            ? pathname === href
-            : pathname === href || pathname.startsWith(`${href}/`);
+          const [hrefPath, hrefQuery] = href.split("?");
+          const targetView = hrefQuery ? new URLSearchParams(hrefQuery).get("view") : null;
+          const isIndex = hrefPath === "/admin/dashboard";
+          const active = targetView
+            ? pathname === hrefPath && currentView === targetView
+            : isIndex
+              ? pathname === hrefPath
+              : pathname === hrefPath || pathname.startsWith(`${hrefPath}/`);
 
           return (
             <Link

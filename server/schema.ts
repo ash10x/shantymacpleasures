@@ -6,6 +6,7 @@ import {
   timestamp,
   uniqueIndex,
   varchar,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -140,5 +141,22 @@ export const logs = pgTable("logs", {
   details: text("details"),
   performedBy: integer("performed_by"),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const seasonalCampaigns = pgTable("seasonal_campaigns", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar({ length: 180 }).notNull(),
+  slug: varchar({ length: 200 }).notNull().unique(),
+  description: text().notNull().default(""),
+  type: varchar({ length: 40 }).notNull().default("custom"),
+  notes: text().notNull().default(""),
+  status: varchar({ length: 20 }).notNull().default("draft"),
+  timezone: varchar({ length: 80 }).notNull().default("America/Jamaica"),
+  startsAt: timestamp("starts_at"),
+  endsAt: timestamp("ends_at"),
+  config: jsonb().notNull().default(sql`'{}'::jsonb`),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 

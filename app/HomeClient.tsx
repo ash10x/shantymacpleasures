@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import Image from "next/image";
 import Link from "next/link";
@@ -14,7 +15,7 @@ import GalleryVideoPreview from "@/app/gallery/GalleryVideoPreview";
 
 type Product = typeof products.$inferSelect;
 type Category = { name: string; image: string; alt: string };
-export default function HomeClient({ featuredProducts, newArrivals, categories, galleryItems }: { featuredProducts: Product[]; newArrivals: Product[]; categories: Category[]; galleryItems: GalleryItem[] }) {
+export default function HomeClient({ featuredProducts, newArrivals, allProducts, categories, galleryItems, campaign = null }: { featuredProducts: Product[]; newArrivals: Product[]; allProducts: Product[]; categories: Category[]; galleryItems: GalleryItem[]; campaign?: { name: string; config: Record<string, any> } | null }) {
   const { addToCart } = useCart();
   const reduceMotion = useReducedMotion();
   const [addedId, setAddedId] = useState<number | null>(null);
@@ -28,8 +29,24 @@ export default function HomeClient({ featuredProducts, newArrivals, categories, 
     window.setTimeout(() => setAddedId(null), 1600);
   };
 
-  return <main className="overflow-hidden bg-white text-[#20202b]">
-    <section className="relative mt-24 flex min-h-[calc(100svh-6rem)] items-center justify-center overflow-hidden bg-[#211725] px-6 py-20 text-center text-white">
+  const campaignConfig = campaign?.config;
+  const theme = campaignConfig?.theme || {};
+  const campaignProducts = (section: any): Product[] => {
+    const picked = Array.isArray(section.productIds) ? (section.productIds.map((id: number) => allProducts.find((p) => p.id === id)).filter(Boolean) as Product[]) : [];
+    if (picked.length > 0) return picked;
+    if (Array.isArray(section.categories) && section.categories.length > 0) return allProducts.filter((p) => p.quantity > 0 && section.categories.includes(p.category));
+    return [];
+  };
+  const showAnnouncement = !!campaign && !!campaignConfig?.announcement?.visible;
+  const showCampaignHero = !!campaign && !!campaignConfig?.hero?.visible;
+  const topOffset = showAnnouncement ? "" : "mt-24";
+  const campaignSections = campaign ? (campaignConfig?.sections || []).filter((section: any) => section.visible && (campaignProducts(section).length > 0 || section.image || section.categories?.length > 0)) : [];
+  return <main className="overflow-hidden bg-white text-[#20202b]" style={campaign ? { backgroundColor: theme.background || "#FFF9F2", color: theme.text || "#241A1C" } : undefined}>
+    {campaign && campaignConfig?.announcement?.visible && <div className="mt-24 px-4 py-3 text-center text-sm font-medium text-white" style={{ backgroundColor: theme.primary || "#641B2B" }}>{campaignConfig.announcement.text || campaign.name}</div>}
+    {showCampaignHero ? <section className={`campaign-home-hero ${topOffset} relative flex min-h-[min(78svh,760px)] items-center justify-center overflow-hidden bg-cover bg-center px-6 py-20 text-center text-white`} style={{ backgroundColor: theme.accent || "#193D32", backgroundImage: campaignConfig.hero.image ? `linear-gradient(#0005,#0005),url('${campaignConfig.hero.image}')` : undefined }}>
+      {campaignConfig.hero.mobileImage && <style>{`@media(max-width:640px){.campaign-home-hero{background-image:linear-gradient(#0005,#0005),url("${campaignConfig.hero.mobileImage}")!important}}`}</style>}
+      <div className="relative z-10 mx-auto max-w-4xl"><p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: theme.secondary }}>A seasonal edit</p><h1 className="text-4xl font-bold leading-tight sm:text-6xl">{campaignConfig.hero.heading || campaign.name}</h1><p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/90">{campaignConfig.hero.description || campaignConfig.hero.tagline || "Discover something made for sharing."}</p><Link href={campaignConfig.hero.href || "/shop"} className="mt-8 inline-flex min-h-12 items-center rounded-full px-8 font-semibold" style={{ backgroundColor: theme.secondary || "#D6B477", color: theme.text || "#241A1C" }}>{campaignConfig.hero.cta || "Explore the collection"}</Link></div>
+    </section> : <section className={`${topOffset} relative flex min-h-[calc(100svh-6rem)] items-center justify-center overflow-hidden bg-[#211725] px-6 py-20 text-center text-white`}>
       <div className="absolute inset-0">
         <Image src="/images/bg1.jpg" alt="A woman in white lingerie reclining on a bed" fill priority sizes="100vw" className="object-cover object-center" />
         <div className="absolute inset-0 bg-[#211725]/35" />
@@ -46,7 +63,8 @@ export default function HomeClient({ featuredProducts, newArrivals, categories, 
         </div>
       </motion.div>
       <div aria-hidden="true" className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[11px] text-[#8b8490]">Scroll<ArrowDown size={14} /></div>
-    </section>
+    </section>}
+    {campaignSections.map((section: any) => <section key={section.key} className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20" style={{ backgroundColor: section.background || "transparent" }}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-bold" style={{ color: theme.primary }}>{section.title}</h2>{section.description && <p className="mt-2 max-w-2xl">{section.description}</p>}</div>{section.categories?.length > 0 && <Link href={`/shop?category=${encodeURIComponent(section.categories[0])}`} className="underline underline-offset-4">Shop collection</Link>}</div>{section.image && <img src={section.image} alt="" className="mb-6 max-h-80 w-full rounded-2xl object-cover" />}<div className="grid grid-cols-2 gap-4 md:grid-cols-4">{campaignProducts(section).slice(0, section.limit || 4).map((product: Product) => <Link key={product.id} href={`/shop/${product.id}`} className="rounded-2xl bg-white p-4 text-[#20202b] shadow-sm"><CatalogImage src={product.image} alt={product.imageAlt || product.name} width={360} height={360} className="h-44 w-full object-contain"/><h3 className="mt-2 font-semibold">{product.name}</h3><p>{formatMoney(product.price)}</p><p className="text-xs">{product.quantity > 0 ? "Available" : "Sold out"}</p></Link>)}</div></section>)}
     {featuredProducts.length > 0 && <section className="mx-auto max-w-[1380px] px-6 pb-20 pt-24 md:px-10 md:pb-28 md:pt-28">
       <motion.h2 {...reveal} className="mb-14 text-3xl font-bold text-black sm:text-4xl">Featured Products</motion.h2>
       <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">

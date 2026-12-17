@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { getProducts } from "@/server/actions/getProducts";
 import HomeClient from "./HomeClient";
 import { getGalleryItems } from "@/server/actions/galleryMedia";
+import db from "@/server/index";
+import { seasonalCampaigns } from "@/server/schema";
+import { and, eq, isNull, gt, lte, or } from "drizzle-orm";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +18,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const catalog = await getProducts();
-  const galleryItems = await getGalleryItems();
+  const [catalog, galleryItems, activeRows] = await Promise.all([
+    getProducts(), getGalleryItems(),
+    db.select().from(seasonalCampaigns).where(and(eq(seasonalCampaigns.status, "active"), or(isNull(seasonalCampaigns.startsAt), lte(seasonalCampaigns.startsAt, new Date())), or(isNull(seasonalCampaigns.endsAt), gt(seasonalCampaigns.endsAt, new Date())))).limit(1),
+  ]);
   const available = catalog.filter((product) => product.quantity > 0);
   const newestFirst = [...available].sort((a, b) => b.id - a.id);
   const featuredProducts = [
@@ -28,5 +34,5 @@ export default async function HomePage() {
     const product = available.find((item) => item.category === name)!;
     return { name, image: product.image, alt: product.imageAlt || `${name} collection` };
   });
-  return <HomeClient featuredProducts={featuredProducts} newArrivals={newArrivals} categories={categories} galleryItems={galleryItems} />;
+  return <HomeClient featuredProducts={featuredProducts} newArrivals={newArrivals} allProducts={catalog} categories={categories} galleryItems={galleryItems} campaign={activeRows[0] ? { name: activeRows[0].name, config: activeRows[0].config as Record<string, any> } : null} />;
 }

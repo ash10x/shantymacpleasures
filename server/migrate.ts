@@ -117,6 +117,32 @@ async function main() {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS product_color varchar(255) NOT NULL DEFAULT ''`;
   await sql`ALTER TABLE products ALTER COLUMN image TYPE text`;
 
+  // 0009 – reusable seasonal campaign records and configuration.
+  await sql`CREATE TABLE IF NOT EXISTS seasonal_campaigns (
+    id integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    name varchar(180) NOT NULL,
+    slug varchar(200) NOT NULL UNIQUE,
+    description text NOT NULL DEFAULT '',
+    type varchar(40) NOT NULL DEFAULT 'custom',
+    notes text NOT NULL DEFAULT '',
+    status varchar(20) NOT NULL DEFAULT 'draft',
+    timezone varchar(80) NOT NULL DEFAULT 'America/Jamaica',
+    starts_at timestamp,
+    ends_at timestamp,
+    config jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_by integer REFERENCES users(id) ON DELETE SET NULL,
+    created_at timestamp NOT NULL DEFAULT now(),
+    updated_at timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS seasonal_campaigns_status_idx ON seasonal_campaigns (status)`;
+  await sql`CREATE INDEX IF NOT EXISTS seasonal_campaigns_schedule_idx ON seasonal_campaigns (starts_at, ends_at)`;
+
+  // Initial record is intentionally unpublished; it has no product overrides.
+  await sql`INSERT INTO seasonal_campaigns (name, slug, description, type, status, timezone, config)
+    VALUES ('Christmas, Wrapped in Pleasure.', 'christmas-wrapped-in-pleasure-2026', 'Give Something a Little More Personal.', 'christmas', 'draft', 'America/Jamaica',
+      '{"theme":{"primary":"#641B2B","secondary":"#D6B477","accent":"#193D32","background":"#FFF9F2","text":"#241A1C"},"announcement":{"visible":true,"text":"Give Something a Little More Personal this Christmas."},"hero":{"visible":true,"heading":"Christmas, Wrapped in Pleasure.","description":"Give Something a Little More Personal.","image":"","mobileImage":"","cta":"Explore the Gift Guide","href":"/shop"},"sections":[{"key":"gift-guide","title":"The Christmas Gift Guide","description":"Thoughtful gifts for every kind of connection.","visible":true,"image":"","productIds":[],"categories":[]},{"key":"bundles","title":"Holiday Bundles","description":"Discover our Starter Kit and Couples Kit.","visible":true,"image":"","productIds":[],"categories":[]}],"footer":{"visible":true,"style":"seasonal"}}'::jsonb)
+    ON CONFLICT (slug) DO NOTHING`;
+
   console.log("All migrations applied.");
 }
 
