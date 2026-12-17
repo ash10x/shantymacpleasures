@@ -157,13 +157,13 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white py-32 px-6 relative overflow-hidden">
-      <div className="absolute inset-0 bg-linear-to-br from-pink-100/40 via-purple-100/30 to-white blur-3xl" />
+    <div className="min-h-screen bg-[var(--cp-bg)] py-32 px-6 relative overflow-hidden">
+      <div className="absolute inset-0 bg-linear-to-br from-[var(--cp-surface-2)] via-[var(--cp-surface)] to-[var(--cp-bg)] blur-3xl" />
 
       <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 relative z-10">
         {/* Form */}
         <motion.div
-          className="backdrop-blur-xl bg-white/70 border border-black/10 rounded-3xl p-8 shadow-xl"
+          className="backdrop-blur-xl bg-[var(--cp-card)]/80 border border-[var(--cp-border)]/10 rounded-3xl p-8 shadow-xl"
           initial={{ opacity: 0, x: -40 }}
           animate={{ opacity: 1, x: 0 }}
         >
@@ -179,7 +179,7 @@ export default function CheckoutPage() {
               required
               value={form.name}
               onChange={handleChange}
-              className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
+              className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
             <label htmlFor="checkout-email" className="sr-only">Email address</label>
             <input
@@ -190,7 +190,7 @@ export default function CheckoutPage() {
               required
               value={form.email}
               onChange={handleChange}
-              className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
+              className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
             <label htmlFor="checkout-address" className="sr-only">Shipping address</label>
             <input
@@ -201,7 +201,7 @@ export default function CheckoutPage() {
               required
               value={form.address}
               onChange={handleChange}
-              className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
+              className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
             <label htmlFor="checkout-city" className="sr-only">City</label>
             <input
@@ -212,12 +212,12 @@ export default function CheckoutPage() {
               required
               value={form.city}
               onChange={handleChange}
-              className="w-full px-4 py-3 rounded-lg border border-black/10 focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
+              className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
 
             {/* Coupon */}
-            <div className="rounded-xl border border-black/10 bg-white/50 p-4 space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wide text-black/50 flex items-center gap-1">
+            <div className="rounded-xl border border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60 p-4 space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50 flex items-center gap-1">
                 <Tag size={13} /> Discount Code
               </label>
               <div className="flex gap-2">
@@ -232,7 +232,7 @@ export default function CheckoutPage() {
                     setDiscount(0);
                   }}
                   placeholder="ENTER CODE"
-                  className="flex-1 px-4 py-2.5 rounded-lg border border-black/10 font-mono text-sm uppercase focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none"
+                  className="flex-1 px-4 py-2.5 rounded-lg border border-[var(--cp-border)]/10 font-mono text-sm uppercase focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
                 />
                 <button
                   type="button"
@@ -262,20 +262,20 @@ export default function CheckoutPage() {
             </div>
 
             <fieldset className="space-y-3">
-              <legend className="text-xs font-semibold uppercase tracking-wide text-black/50">Payment method</legend>
-              <label className={`flex items-center gap-3 rounded-xl border p-4 transition ${fygaroEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${paymentMethod === "fygaro" ? "border-pink-500 bg-pink-50/40" : "border-black/10 bg-white/50"}`}>
+              <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50">Payment method</legend>
+              <label className={`flex items-center gap-3 rounded-xl border p-4 transition ${fygaroEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${paymentMethod === "fygaro" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
                 <input type="radio" name="paymentMethod" value="fygaro" disabled={!fygaroEnabled} checked={paymentMethod === "fygaro"} onChange={() => setPaymentMethod("fygaro")} />
                 <span className="text-sm font-semibold">Fygaro secure checkout</span>
-                <span className="text-sm text-black/60">{fygaroEnabled ? "Continue to hosted payment" : "Unavailable pending merchant approval"}</span>
+                <span className="text-sm text-[var(--cp-text)]/60">{fygaroEnabled ? "Continue to hosted payment" : "Unavailable pending merchant approval"}</span>
               </label>
-              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${paymentMethod === "manual" ? "border-pink-500 bg-pink-50/40" : "border-black/10 bg-white/50"}`}>
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${paymentMethod === "manual" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
                 <input type="radio" name="paymentMethod" value="manual" checked={paymentMethod === "manual"} onChange={() => setPaymentMethod("manual")} />
                 <span className="text-sm font-semibold">Request order</span>
-                <span className="text-sm text-black/60">Arrange payment after review</span>
+                <span className="text-sm text-[var(--cp-text)]/60">Arrange payment after review</span>
               </label>
             </fieldset>
 
-            <p className="text-xs leading-5 text-black/55">
+            <p className="text-xs leading-5 text-[var(--cp-text)]/55">
               Shipping and taxes are not calculated here. Review our <Link className="underline underline-offset-2" href="/shipping">shipping and returns information</Link> and <Link className="underline underline-offset-2" href="/terms">terms</Link>; final charges are confirmed before payment.
             </p>
 
@@ -290,31 +290,31 @@ export default function CheckoutPage() {
               whileHover={{ scale: 1.03 }}
               type="submit"
               disabled={isPending || cart.length === 0}
-              className="w-full bg-linear-to-r from-pink-500 to-purple-600 text-white py-3 rounded-lg shadow-md hover:shadow-pink-200/40 transition disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-white py-3 rounded-lg shadow-md hover:shadow-[var(--cp-primary)]/30 transition disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {isPending && <Loader2 size={16} className="animate-spin" />}
               {isPending ? "Placing order…" : "Complete Order"}
             </motion.button>}
             {paymentMethod === "fygaro" && <div className="space-y-2">
-              <motion.button type="button" onClick={handleFygaroCheckout} disabled={!fygaroEnabled || fygaroPending || cart.length === 0} whileTap={{ scale: 0.97 }} className="w-full rounded-lg bg-linear-to-r from-pink-500 to-purple-600 px-4 py-3 text-white shadow-md disabled:opacity-60">
+              <motion.button type="button" onClick={handleFygaroCheckout} disabled={!fygaroEnabled || fygaroPending || cart.length === 0} whileTap={{ scale: 0.97 }} className="w-full rounded-lg bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-4 py-3 text-white shadow-md disabled:opacity-60">
                 {fygaroPending ? "Preparing secure checkout…" : "Continue to Fygaro"}
               </motion.button>
-              <p className="text-xs text-center text-black/50">Payment is completed on Fygaro’s secure hosted checkout. The order is confirmed after its signed payment notification is verified.</p>
+              <p className="text-xs text-center text-[var(--cp-text)]/50">Payment is completed on Fygaro’s secure hosted checkout. The order is confirmed after its signed payment notification is verified.</p>
             </div>}
-            {paymentMethod === "manual" && <p className="text-xs text-black/50 text-center mt-2">Order requests are reviewed before payment is arranged.</p>}
+            {paymentMethod === "manual" && <p className="text-xs text-[var(--cp-text)]/50 text-center mt-2">Order requests are reviewed before payment is arranged.</p>}
           </form>
         </motion.div>
 
         {/* Order Summary */}
         <motion.div
-          className="bg-white border border-black/10 rounded-3xl p-8 shadow-md"
+          className="bg-[var(--cp-card)] border border-[var(--cp-border)] rounded-3xl p-8 shadow-md"
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
         >
           <h2 className="text-2xl font-semibold mb-6">Your Order</h2>
 
           {cart.length === 0 ? (
-            <p className="text-black/60">Your cart is empty.</p>
+            <p className="text-[var(--cp-text)]/60">Your cart is empty.</p>
           ) : (
             <div className="space-y-4">
               {(currentQuote?.lines ?? cart.map((item) => ({ ...item, lineTotal: item.price * item.quantity }))).map((item, index) => (
@@ -328,7 +328,7 @@ export default function CheckoutPage() {
                 </div>
               ))}
               <div className="border-t pt-4 space-y-2">
-                <div className="flex justify-between text-sm text-black/60">
+                <div className="flex justify-between text-sm text-[var(--cp-text)]/60">
                   <span>Subtotal</span>
                   <span>{formatMoney(currentQuote?.subtotal ?? subtotal)}</span>
                 </div>

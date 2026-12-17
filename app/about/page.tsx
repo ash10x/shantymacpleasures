@@ -5,20 +5,20 @@ import Image from "next/image";
 
 export default function AboutPage() {
   return (
-    <div className="relative min-h-screen bg-white py-36 px-6 overflow-hidden">
+    <div className="relative min-h-screen bg-[var(--cp-bg)] py-36 px-6 overflow-hidden">
       {/* ================= AMBIENT BACKGROUND ================= */}
       <motion.div
         animate={{ y: [0, -40, 0], x: [0, 30, 0] }}
         transition={{ duration: 12, repeat: Infinity }}
-        className="absolute w-120 h-120 bg-pink-500/20 blur-[120px] rounded-full top-10 -left-40"
+        className="absolute w-120 h-120 bg-[var(--cp-secondary)]/20 blur-[120px] rounded-full top-10 -left-40"
       />
       <motion.div
         animate={{ y: [0, 50, 0], x: [0, -30, 0] }}
         transition={{ duration: 14, repeat: Infinity }}
-        className="absolute w-120 h-120 bg-purple-500/20 blur-[120px] rounded-full bottom-0 -right-40"
+        className="absolute w-120 h-120 bg-[var(--cp-accent)]/20 blur-[120px] rounded-full bottom-0 -right-40"
       />
 
-      <div className="absolute inset-0 bg-linear-to-br from-white via-pink-50/40 to-white" />
+      <div className="absolute inset-0 bg-linear-to-br from-[var(--cp-bg)] via-[var(--cp-surface)] to-[var(--cp-bg)]" />
 
       {/* ================= HERO ================= */}
       <motion.div
@@ -29,13 +29,13 @@ export default function AboutPage() {
       >
         <h1 className="text-4xl md:text-6xl font-semibold leading-[1.1]">
           Redefining
-          <span className="bg-linear-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
+          <span className="bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">
             {" "}
             Intimacy & Luxury
           </span>
         </h1>
 
-        <p className="mt-6 text-black/60 text-lg leading-relaxed">
+        <p className="mt-6 text-[var(--cp-text)]/60 text-lg leading-relaxed">
           We believe pleasure should feel elegant, empowering, and completely
           yours. Every product we offer is crafted to elevate confidence,
           connection, and experience.
@@ -51,14 +51,14 @@ export default function AboutPage() {
       >
         {/* TEXT */}
         <div className="space-y-6">
-          <h2 className="text-2xl font-semibold text-gray-800">Our Story</h2>
+          <h2 className="text-2xl font-semibold text-[var(--cp-heading)]">Our Story</h2>
 
-          <p className="text-black/60 leading-relaxed">
+          <p className="text-[var(--cp-text)]/60 leading-relaxed">
             Born from a desire to merge design with intimacy, our brand focuses
             on providing products that feel as luxurious as they are functional.
           </p>
 
-          <p className="text-black/60 leading-relaxed">
+          <p className="text-[var(--cp-text)]/60 leading-relaxed">
             We remove the stigma and replace it with sophistication—offering
             experiences that are discreet, refined, and deeply personal.
           </p>
@@ -107,12 +107,12 @@ export default function AboutPage() {
             key={i}
             whileHover={{ y: -10 }}
             transition={{ type: "spring", stiffness: 200 }}
-            className="group backdrop-blur-xl bg-white/70 border border-black/10 rounded-2xl p-7 shadow-md hover:shadow-xl hover:shadow-pink-100/40 transition text-center"
+            className="group backdrop-blur-xl bg-[var(--cp-card)]/80 border border-[var(--cp-border)] rounded-2xl p-7 shadow-md hover:shadow-xl hover:shadow-[var(--cp-primary)]/20 transition text-center"
           >
-            <h3 className="text-lg font-semibold mb-2 group-hover:text-pink-600 transition">
+            <h3 className="text-lg font-semibold mb-2 group-hover:text-[var(--cp-primary)] transition">
               {item.title}
             </h3>
-            <p className="text-black/60 text-sm">{item.desc}</p>
+            <p className="text-[var(--cp-text)]/60 text-sm">{item.desc}</p>
           </motion.div>
         ))}
       </motion.div>
@@ -132,14 +132,14 @@ export default function AboutPage() {
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.95 }}
           transition={{ type: "spring", stiffness: 200 }}
-          className="inline-block mt-6 bg-linear-to-r from-pink-500 to-purple-600 text-white px-10 py-3 rounded-full shadow-xl hover:shadow-pink-300/40 transition-all"
+          className="inline-block mt-6 bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-white px-10 py-3 rounded-full shadow-xl hover:shadow-[var(--cp-primary)]/40 transition-all"
         >
           Shop Now
         </motion.a>
       </motion.div>
 
       {/* ================= BOTTOM FADE ================= */}
-      <div className="absolute bottom-0 left-0 w-full h-32 bg-linear-to-b from-transparent to-white pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-full h-32 bg-linear-to-b from-transparent to-[var(--cp-bg)] pointer-events-none" />
     </div>
   );
 }

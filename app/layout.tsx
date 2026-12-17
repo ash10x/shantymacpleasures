@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import PublicShell from "./components/PublicShell";
+import { getActiveCampaignTheme } from "@/server/lib/activeCampaign";
 import { CartProvider } from "./context/cartContext";
 import "./globals.css";
 
@@ -36,11 +37,12 @@ const organizationSchema = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const campaignTheme = await getActiveCampaignTheme();
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
@@ -51,7 +53,7 @@ export default function RootLayout({
           }}
         />
         <CartProvider>
-          <PublicShell>{children}</PublicShell>
+          <PublicShell campaignTheme={campaignTheme}>{children}</PublicShell>
         </CartProvider>
       </body>
     </html>

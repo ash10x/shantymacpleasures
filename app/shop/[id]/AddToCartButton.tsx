@@ -21,7 +21,7 @@ export default function AddToCartButton({ id, name, price, image, quantity, colo
   return (
     <div className="space-y-3">
     {colors.length > 0 && <label className="block text-sm font-medium text-gray-700">Choose a color
-      <select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} className="mt-2 w-full rounded-lg border border-black/15 bg-white px-3 py-3 focus:border-pink-500 focus:outline-none">
+      <select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--cp-border)] bg-[var(--cp-card)] px-3 py-3 focus:border-[var(--cp-primary)] focus:outline-none">
         <option value="">Select a color</option>
         {colors.map((color) => <option key={color} value={color}>{color}</option>)}
       </select>
@@ -39,7 +39,7 @@ export default function AddToCartButton({ id, name, price, image, quantity, colo
       className={`w-full py-3 rounded-xl transition-all duration-300 font-medium ${
         outOfStock || (colors.length > 0 && !selectedColor)
           ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-          : "bg-linear-to-r from-pink-500 to-purple-600 text-white shadow-lg hover:shadow-pink-300/40"
+          : "bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-white shadow-lg hover:shadow-[var(--cp-primary)]/40"
       }`}
     >
       {outOfStock ? "Out of Stock" : colors.length > 0 && !selectedColor ? "Choose a Color" : "Add to Cart"}

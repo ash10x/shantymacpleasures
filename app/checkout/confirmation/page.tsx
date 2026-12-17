@@ -23,14 +23,14 @@ function ConfirmationContent() {
   const paid = details?.paymentStatus === "paid" && details.paypal?.status === "COMPLETED";
 
   return (
-    <div className="min-h-screen bg-white py-32 px-6 relative overflow-hidden">
-      <div className="absolute inset-0 bg-linear-to-br from-pink-100/40 via-purple-100/30 to-white blur-3xl" />
+    <div className="min-h-screen bg-[var(--cp-bg)] py-32 px-6 relative overflow-hidden">
+      <div className="absolute inset-0 bg-linear-to-br from-[var(--cp-surface-2)] via-[var(--cp-surface)] to-[var(--cp-bg)] blur-3xl" />
 
       <div className="max-w-3xl mx-auto text-center relative z-10">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          className="w-20 h-20 mx-auto mb-6 rounded-full bg-linear-to-r from-pink-500 to-purple-600 flex items-center justify-center text-white text-3xl shadow-lg"
+          className="w-20 h-20 mx-auto mb-6 rounded-full bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] flex items-center justify-center text-white text-3xl shadow-lg"
         >
           ✓
         </motion.div>
@@ -43,43 +43,43 @@ function ConfirmationContent() {
           {paid ? "Payment Confirmed" : "Order Request Received"}
         </motion.h1>
 
-        <p className="text-black/60 mb-10">
+        <p className="text-[var(--cp-text)]/60 mb-10">
           {paid ? "Thank you. PayPal confirmed your payment, and your order is now being processed." : "Thank you. Your order request has been received. We will confirm product availability, final charges, payment instructions, and acceptance with you. No payment has been processed by this website."}
         </p>
 
         <motion.div
-          className="bg-white border border-black/10 rounded-2xl p-6 shadow-md text-left"
+          className="bg-[var(--cp-card)] border border-[var(--cp-border)] rounded-2xl p-6 shadow-md text-left"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
           <h2 className="font-semibold mb-4">Order Summary</h2>
           {ids.length > 0 ? (
-            <div className="space-y-2 text-sm text-black/70">
-              <p>Order {ids.length === 1 ? "ID" : "IDs"}: <span className="font-mono font-semibold text-black">{ids.map((id) => `#${id}`).join(", ")}</span></p>
-              {email && <p>Confirmation will be sent to <span className="font-medium text-black">{email}</span>.</p>}
+            <div className="space-y-2 text-sm text-[var(--cp-text)]/70">
+              <p>Order {ids.length === 1 ? "ID" : "IDs"}: <span className="font-mono font-semibold text-[var(--cp-text)]">{ids.map((id) => `#${id}`).join(", ")}</span></p>
+              {email && <p>Confirmation will be sent to <span className="font-medium text-[var(--cp-text)]">{email}</span>.</p>}
               {details && <>
-                <div className="border-t border-black/10 pt-3">
+                <div className="border-t border-[var(--cp-border)]/10 pt-3">
                   {details.items.map((item, index) => <p key={`${item.name}-${index}`}>{item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}</p>)}
                   <p className="mt-2 font-semibold">Total: {formatMoney(details.total)}</p>
                 </div>
               </>}
             </div>
           ) : (
-            <p className="text-black/60 text-sm">Your order has been successfully placed.</p>
+            <p className="text-[var(--cp-text)]/60 text-sm">Your order has been successfully placed.</p>
           )}
         </motion.div>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/shop" className="rounded-full bg-linear-to-r from-pink-500 to-purple-600 px-6 py-3 text-white shadow-md transition hover:brightness-105">
+          <Link href="/shop" className="rounded-full bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-6 py-3 text-white shadow-md transition hover:brightness-105">
             Continue Shopping
           </Link>
-          {email && <a href="mailto:shantymacpleasures@yahoo.com" className="px-6 py-3 rounded-full border border-black/20 hover:bg-gray-100 transition">Contact Us About This Order</a>}
-          <Link href="/" className="rounded-full border border-black/20 px-6 py-3 transition hover:bg-gray-100">
+          {email && <a href="mailto:shantymacpleasures@yahoo.com" className="px-6 py-3 rounded-full border border-[var(--cp-border)]/20 hover:bg-[var(--cp-surface)] transition">Contact Us About This Order</a>}
+          <Link href="/" className="rounded-full border border-[var(--cp-border)]/20 px-6 py-3 transition hover:bg-[var(--cp-surface)]">
             Back to Home
           </Link>
         </div>
 
-        <p className="text-xs text-black/50 mt-8">We will contact you about order availability and payment.</p>
+        <p className="text-xs text-[var(--cp-text)]/50 mt-8">We will contact you about order availability and payment.</p>
       </div>
     </div>
   );

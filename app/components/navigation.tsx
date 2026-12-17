@@ -26,7 +26,7 @@ function AdminQuickLink() {
   return (
     <Link
       href="/admin/dashboard"
-      className="flex items-center gap-1.5 rounded-full border border-[#e8c4df] bg-[#faeaf3] px-3 py-1 text-xs font-semibold text-[#76227e] transition hover:bg-[#f4dfef]"
+      className="flex items-center gap-1.5 rounded-full border border-[var(--cp-border)] bg-[var(--cp-surface-2)] px-3 py-1 text-xs font-semibold text-[var(--cp-primary)] transition hover:bg-[var(--cp-surface)]"
     >
       <ShieldCheck size={13} />
       Admin
@@ -135,8 +135,8 @@ export default function Navbar() {
       <nav
         className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
           scrolled
-            ? "py-2 bg-[#faf8f5]/95 backdrop-blur-xl shadow-sm"
-            : "py-3 bg-[#faf8f5]/85 backdrop-blur-md"
+            ? "py-2 bg-[var(--cp-nav)]/95 backdrop-blur-xl shadow-sm"
+            : "py-3 bg-[var(--cp-nav)]/85 backdrop-blur-md"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
@@ -151,18 +151,18 @@ export default function Navbar() {
               return (
                 <Link key={link.name} href={link.href} aria-current={active ? "page" : undefined}>
                   <div className="relative group cursor-pointer text-sm font-semibold tracking-wide">
-                      <span className="text-[#51463e] group-hover:text-[#2b1238] transition">
+                      <span className="text-[var(--cp-muted)] group-hover:text-[var(--cp-heading)] transition">
                       {link.name}
                     </span>
 
                     {active && (
                       <motion.div
                         layoutId="pill"
-                        className="absolute -bottom-2 left-0 right-0 h-0.75 bg-[#76227e] rounded-full"
+                        className="absolute -bottom-2 left-0 right-0 h-0.75 bg-[var(--cp-primary)] rounded-full"
                       />
                     )}
 
-                    <span className="absolute left-0 -bottom-2 h-0.75 w-0 bg-[#76227e] group-hover:w-full transition-all duration-300" />
+                    <span className="absolute left-0 -bottom-2 h-0.75 w-0 bg-[var(--cp-primary)] group-hover:w-full transition-all duration-300" />
                   </div>
                 </Link>
               );
@@ -172,20 +172,20 @@ export default function Navbar() {
           {/* ACTIONS */}
           <div className="flex items-center gap-5">
             <AdminQuickLink />
-            <button type="button" onClick={() => setSearchOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#662071]" aria-label="Search products"><Search size={19} /></button>
+            <button type="button" onClick={() => setSearchOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]" aria-label="Search products"><Search size={19} /></button>
 
             {/* CART ICON */}
-            <button type="button" onClick={() => setCartOpen(true)} className="relative rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#662071]" aria-label={`Open shopping bag${cartCount ? `, ${cartCount} items` : ""}`}>
+            <button type="button" onClick={() => setCartOpen(true)} className="relative rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]" aria-label={`Open shopping bag${cartCount ? `, ${cartCount} items` : ""}`}>
               <ShoppingCart size={19} />
 
               {cartCount > 0 && (
-                <span className="absolute -right-1 -top-1 rounded-full bg-[#662071] px-1.5 py-0.5 text-xs text-white">
+                <span className="absolute -right-1 -top-1 rounded-full bg-[var(--cp-primary)] px-1.5 py-0.5 text-xs text-white">
                   {cartCount}
                 </span>
               )}
             </button>
 
-            <button type="button" onClick={() => setMenuOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#662071] md:hidden" aria-label="Open navigation menu"><Menu size={20} /></button>
+            <button type="button" onClick={() => setMenuOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] md:hidden" aria-label="Open navigation menu"><Menu size={20} /></button>
           </div>
         </div>
       </nav>
@@ -200,7 +200,7 @@ export default function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-white/90 backdrop-blur-2xl flex justify-center pt-32 px-4 z-50"
+            className="fixed inset-0 bg-[var(--cp-card)]/90 backdrop-blur-2xl flex justify-center pt-32 px-4 z-50"
           >
             <button
               type="button"
@@ -240,10 +240,10 @@ export default function Navbar() {
                   <button
                     key={item.id}
                     onClick={() => handleResultClick(item.id)}
-                    className="w-full flex items-center gap-3 p-3 hover:bg-[#faeaf3] rounded-xl cursor-pointer transition text-left group"
+                    className="w-full flex items-center gap-3 p-3 hover:bg-[var(--cp-surface-2)] rounded-xl cursor-pointer transition text-left group"
                   >
                     {/* Thumbnail */}
-                    <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[#faeaf3] shrink-0">
+                    <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[var(--cp-surface-2)] shrink-0">
                       <CatalogImage
                         src={item.image}
                         alt={item.name}
@@ -252,10 +252,10 @@ export default function Navbar() {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-gray-800 group-hover:text-[#76227e] transition truncate">{item.name}</p>
+                      <p className="font-medium text-gray-800 group-hover:text-[var(--cp-primary)] transition truncate">{item.name}</p>
                       <p className="text-xs text-gray-400 mt-0.5">{item.category}</p>
                     </div>
-                    <span className="text-[#76227e] font-semibold shrink-0">{formatMoney(item.price)}</span>
+                    <span className="text-[var(--cp-primary)] font-semibold shrink-0">{formatMoney(item.price)}</span>
                   </button>
                 ))}
               </div>
@@ -277,11 +277,11 @@ export default function Navbar() {
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            className="fixed right-0 top-0 h-full w-2/3 bg-white p-6 z-50"
+            className="fixed right-0 top-0 h-full w-2/3 bg-[var(--cp-bg)] p-6 z-50"
           >
             <div className="flex items-center justify-between">
               <h2 id="mobile-navigation-title" className="text-lg font-semibold">Menu</h2>
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation menu" className="rounded-full p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#662071]"><X aria-hidden="true" /></button>
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation menu" className="rounded-full p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]"><X aria-hidden="true" /></button>
             </div>
 
             <div className="mt-10 flex flex-col gap-6 text-lg font-medium">

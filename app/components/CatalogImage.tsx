@@ -33,7 +33,7 @@ export default function CatalogImage({
       <div
         role="img"
         aria-label={`${alt} (image unavailable)`}
-        className={`${fill ? "absolute inset-0" : ""} flex flex-col items-center justify-center gap-2 bg-[#f3eff3] p-4 text-center text-xs text-[#5b5360]`}
+        className={`${fill ? "absolute inset-0" : ""} flex flex-col items-center justify-center gap-2 bg-[var(--cp-surface)] p-4 text-center text-xs text-[var(--cp-muted)]`}
         style={!fill ? { width, height } : undefined}
       >
         <span aria-hidden="true" className="text-2xl">◇</span>

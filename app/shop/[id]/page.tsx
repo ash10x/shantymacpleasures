@@ -61,19 +61,19 @@ export default async function ProductPage({
       {/* Back link */}
       <Link
         href="/shop"
-        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-pink-600 transition-colors mb-8 group"
+        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[var(--cp-primary)] transition-colors mb-8 group"
       >
         <span className="group-hover:-translate-x-1 transition-transform">←</span>
         Back to Shop
       </Link>
 
       {/* Ambient glow */}
-      <div className="absolute w-md h-112 bg-pink-500/20 blur-[120px] rounded-full top-10 -left-32 pointer-events-none" />
-      <div className="absolute w-md h-112 bg-purple-500/20 blur-[120px] rounded-full bottom-0 -right-32 pointer-events-none" />
+      <div className="absolute w-md h-112 bg-[var(--cp-secondary)]/20 blur-[120px] rounded-full top-10 -left-32 pointer-events-none" />
+      <div className="absolute w-md h-112 bg-[var(--cp-accent)]/20 blur-[120px] rounded-full bottom-0 -right-32 pointer-events-none" />
 
-      <div className="relative bg-white/80 backdrop-blur rounded-3xl border border-black/10 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-0">
+      <div className="relative bg-[var(--cp-card)]/90 backdrop-blur rounded-3xl border border-[var(--cp-border)] shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-0">
         {/* Product image */}
-        <div className="flex items-center justify-center bg-pink-50/40 p-10">
+        <div className="flex items-center justify-center bg-[var(--cp-surface)] p-10">
           <div className="relative aspect-square w-full max-w-sm">
             <CatalogImage
               src={product.image}
@@ -88,17 +88,17 @@ export default async function ProductPage({
         {/* Product details */}
         <div className="flex flex-col justify-between p-10">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-widest text-pink-500">
+            <span className="text-xs font-semibold uppercase tracking-widest text-[var(--cp-primary)]">
               {product.category}
             </span>
-            <h1 className="mt-2 text-3xl font-semibold text-gray-800">
+            <h1 className="mt-2 text-3xl font-semibold text-[var(--cp-heading)]">
               {product.name}
             </h1>
             {product.colors.length > 0 && <p className="mt-3 text-sm text-gray-600">Available colors: {product.colors.join(", ")}</p>}
             <p className="mt-4 text-gray-500 text-sm leading-relaxed">
               {product.description}
             </p>
-            <p className="mt-6 text-2xl font-bold bg-linear-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
+            <p className="mt-6 text-2xl font-bold bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">
               <ProductPrice amountJmd={product.price} />
             </p>
             <p className="mt-1 text-xs text-gray-400">
