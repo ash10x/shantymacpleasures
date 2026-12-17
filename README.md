@@ -48,7 +48,6 @@ Add the generated value as `AUTH_SECRET` in the hosting project’s **Production
 Admin campaigns live at `/admin/dashboard/campaigns`. They use the `seasonal_campaigns` table.
 
 1. Apply the database migration: `npm run db:migrate`.
-2. Set `CRON_SECRET` in the hosting environment. `vercel.json` calls `/api/cron/campaigns` every minute and sends the secret as a Bearer token.
-3. Scheduled campaigns become active at their start time. Active campaigns expire at their end time. Only one campaign can be active at a time.
+2. Activate and deactivate campaigns by hand in the admin dashboard. Only one campaign can be active at a time.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

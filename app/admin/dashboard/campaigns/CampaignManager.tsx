@@ -606,8 +606,7 @@ export default function CampaignManager({
           <div className="border-b border-slate-100 p-4">
             <h2 className="text-lg font-semibold">Campaign scheduling</h2>
             <p className="text-sm text-slate-500">
-              Scheduled campaigns go live at their start time and active campaigns expire at their end time. The scheduler runs from
-              <code className="mx-1">/api/cron/campaigns</code> and needs a <code>CRON_SECRET</code> value.
+              Activate and deactivate campaigns by hand. Automatic scheduling is off.
             </p>
           </div>
           <div className="overflow-x-auto">
