@@ -8,6 +8,7 @@ import {
   varchar,
   jsonb,
 } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 export const messages = pgTable("messages", {
@@ -120,6 +121,7 @@ export const coupons = pgTable("coupons", {
 
 export const shippingOptions = pgTable("shipping_options", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  parentId: integer("parent_id").references((): AnyPgColumn => shippingOptions.id, { onDelete: "cascade" }),
   name: varchar({ length: 120 }).notNull(),
   description: varchar({ length: 500 }).notNull().default(""),
   price: integer().notNull().default(0), // whole JMD

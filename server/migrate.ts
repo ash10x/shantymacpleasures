@@ -154,6 +154,14 @@ async function main() {
     created_at timestamp NOT NULL DEFAULT now(),
     updated_at timestamp NOT NULL DEFAULT now()
   )`;
+  // 0011 – sub-options that belong to a main shipping option.
+  await sql`ALTER TABLE shipping_options ADD COLUMN IF NOT EXISTS parent_id integer`;
+  await sql`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'shipping_options_parent_id_fkey') THEN
+      ALTER TABLE shipping_options ADD CONSTRAINT shipping_options_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES shipping_options(id) ON DELETE CASCADE;
+    END IF;
+  END $$`;
+  await sql`CREATE INDEX IF NOT EXISTS shipping_options_parent_id_idx ON shipping_options (parent_id)`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_option_id integer`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_option_name varchar(255)`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_cost integer NOT NULL DEFAULT 0`;
