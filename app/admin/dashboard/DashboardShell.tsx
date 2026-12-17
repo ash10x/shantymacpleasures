@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Package,
@@ -12,6 +12,7 @@ import {
   LogOut,
   ChevronRight,
   Menu,
+  X,
   ShieldCheck,
   Mail,
   ExternalLink,
@@ -63,8 +64,8 @@ function DashboardSidebar({
   );
 
   return (
-    <aside className="flex h-full w-72 flex-col border-r border-white/10 bg-slate-950 text-white">
-      <div className="border-b border-white/10 px-6 py-6">
+    <aside className="flex h-full w-full flex-col border-r border-white/10 bg-slate-950 text-white">
+      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-6 py-6">
         <div className="flex items-center gap-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-pink-500 to-purple-600 shadow-lg shadow-pink-500/20">
             <ShieldCheck size={16} className="text-white" />
@@ -76,7 +77,7 @@ function DashboardSidebar({
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 py-4">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
         {visibleNav.map(({ href, label, icon: Icon }) => {
           const [hrefPath, hrefQuery] = href.split("?");
           const targetView = hrefQuery ? new URLSearchParams(hrefQuery).get("view") : null;
@@ -112,7 +113,7 @@ function DashboardSidebar({
         })}
       </nav>
 
-      <div className="border-t border-white/10 px-3 py-4">
+      <div className="shrink-0 border-t border-white/10 px-3 py-4">
         <div className="mb-2 rounded-xl bg-white/5 px-3 py-3">
           <p className="text-xs font-semibold text-white truncate">{session.username}</p>
           <p className="text-xs capitalize text-slate-400">{session.role.replace("_", " ")}</p>
@@ -149,15 +150,28 @@ export default function DashboardShell({
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin");
   };
 
   return (
-    <div className="admin-shell flex min-h-screen overflow-hidden">
+    <div className="admin-shell flex h-dvh overflow-hidden">
       {/* Desktop sidebar */}
-      <div className="hidden shrink-0 md:flex">
+      <div className="hidden h-full shrink-0 md:flex md:w-72">
         <DashboardSidebar
           unreadCount={unreadCount}
           pathname={pathname}
@@ -169,7 +183,7 @@ export default function DashboardShell({
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-50 md:hidden">
           <div
             className="absolute inset-0 bg-black/60"
             onClick={() => setSidebarOpen(false)}
@@ -182,15 +196,26 @@ export default function DashboardShell({
               onLogout={handleLogout}
               onNavigate={() => setSidebarOpen(false)}
             />
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={() => setSidebarOpen(false)}
+              className="absolute right-3 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <X size={18} />
+            </button>
           </div>
         </div>
       )}
 
       {/* Main */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         {/* Top bar */}
         <header className="sticky top-0 z-20 flex shrink-0 items-center gap-4 border-b border-slate-200/70 bg-white/75 px-4 py-4 backdrop-blur md:px-6">
           <button
+            type="button"
+            aria-label="Open menu"
+            aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen(true)}
             className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 shadow-sm transition hover:text-slate-800 md:hidden"
           >
