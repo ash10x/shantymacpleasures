@@ -77,7 +77,7 @@ function DashboardSidebar({
         </div>
       </div>
 
-      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
+      <nav className="admin-sidebar-nav min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
         {visibleNav.map(({ href, label, icon: Icon }) => {
           const [hrefPath, hrefQuery] = href.split("?");
           const targetView = hrefQuery ? new URLSearchParams(hrefQuery).get("view") : null;

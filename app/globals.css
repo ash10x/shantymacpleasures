@@ -295,6 +295,15 @@ body {
     padding: 1rem;
   }
 
+  .admin-sidebar-nav {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .admin-sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
   .admin-page {
     width: 100%;
     max-width: 72rem;

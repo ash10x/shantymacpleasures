@@ -157,17 +157,17 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--cp-bg)] py-32 px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[var(--cp-bg)] py-28 sm:py-32 px-4 sm:px-6 relative overflow-hidden">
       <div className="absolute inset-0 bg-linear-to-br from-[var(--cp-surface-2)] via-[var(--cp-surface)] to-[var(--cp-bg)] blur-3xl" />
 
-      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 relative z-10">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 relative z-10">
         {/* Form */}
         <motion.div
-          className="backdrop-blur-xl bg-[var(--cp-card)]/80 border border-[var(--cp-border)]/10 rounded-3xl p-8 shadow-xl"
-          initial={{ opacity: 0, x: -40 }}
-          animate={{ opacity: 1, x: 0 }}
+          className="w-full min-w-0 backdrop-blur-xl bg-[var(--cp-card)]/80 border border-[var(--cp-border)]/10 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xl"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
         >
-          <h2 className="text-2xl font-semibold mb-6">Checkout Details</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold mb-5 sm:mb-6">Checkout Details</h2>
 
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
             <label htmlFor="checkout-name" className="sr-only">Full name</label>
@@ -217,11 +217,10 @@ export default function CheckoutPage() {
 
             {/* Coupon */}
             <div className="rounded-xl border border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60 p-4 space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50 flex items-center gap-1">
+              <label htmlFor="checkout-coupon" className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50 flex items-center gap-1">
                 <Tag size={13} /> Discount Code
               </label>
               <div className="flex gap-2">
-                <label htmlFor="checkout-coupon" className="sr-only">Discount code</label>
                 <input
                   id="checkout-coupon"
                   type="text"
@@ -232,13 +231,13 @@ export default function CheckoutPage() {
                     setDiscount(0);
                   }}
                   placeholder="ENTER CODE"
-                  className="flex-1 px-4 py-2.5 rounded-lg border border-[var(--cp-border)]/10 font-mono text-sm uppercase focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
+                  className="min-w-0 flex-1 px-4 py-2.5 rounded-lg border border-[var(--cp-border)]/10 font-mono text-sm uppercase focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleApplyCoupon}
                   disabled={couponPending || !couponCode.trim()}
-                  className="px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition disabled:opacity-50"
+                  className="shrink-0 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition disabled:opacity-50"
                 >
                   {couponPending ? (
                     <Loader2 size={15} className="animate-spin" />
@@ -263,15 +262,19 @@ export default function CheckoutPage() {
 
             <fieldset className="space-y-3">
               <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50">Payment method</legend>
-              <label className={`flex items-center gap-3 rounded-xl border p-4 transition ${fygaroEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${paymentMethod === "fygaro" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
-                <input type="radio" name="paymentMethod" value="fygaro" disabled={!fygaroEnabled} checked={paymentMethod === "fygaro"} onChange={() => setPaymentMethod("fygaro")} />
-                <span className="text-sm font-semibold">Fygaro secure checkout</span>
-                <span className="text-sm text-[var(--cp-text)]/60">{fygaroEnabled ? "Continue to hosted payment" : "Unavailable pending merchant approval"}</span>
+              <label className={`flex items-start gap-3 rounded-xl border p-4 transition ${fygaroEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${paymentMethod === "fygaro" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
+                <input type="radio" name="paymentMethod" value="fygaro" disabled={!fygaroEnabled} checked={paymentMethod === "fygaro"} onChange={() => setPaymentMethod("fygaro")} className="mt-1 shrink-0" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-sm font-semibold">Fygaro secure checkout</span>
+                  <span className="text-sm text-[var(--cp-text)]/60">{fygaroEnabled ? "Continue to hosted payment" : "Unavailable pending merchant approval"}</span>
+                </span>
               </label>
-              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${paymentMethod === "manual" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
-                <input type="radio" name="paymentMethod" value="manual" checked={paymentMethod === "manual"} onChange={() => setPaymentMethod("manual")} />
-                <span className="text-sm font-semibold">Request order</span>
-                <span className="text-sm text-[var(--cp-text)]/60">Arrange payment after review</span>
+              <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${paymentMethod === "manual" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
+                <input type="radio" name="paymentMethod" value="manual" checked={paymentMethod === "manual"} onChange={() => setPaymentMethod("manual")} className="mt-1 shrink-0" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-sm font-semibold">Request order</span>
+                  <span className="text-sm text-[var(--cp-text)]/60">Arrange payment after review</span>
+                </span>
               </label>
             </fieldset>
 
@@ -280,8 +283,8 @@ export default function CheckoutPage() {
             </p>
 
             {error && (
-              <p role="alert" className="text-sm text-red-500 flex items-center gap-2">
-                <AlertCircle size={15} /> {error}
+              <p role="alert" className="text-sm text-red-500 flex items-start gap-2 break-words">
+                <AlertCircle size={15} className="mt-0.5 shrink-0" /> <span className="min-w-0">{error}</span>
               </p>
             )}
 
@@ -307,22 +310,22 @@ export default function CheckoutPage() {
 
         {/* Order Summary */}
         <motion.div
-          className="bg-[var(--cp-card)] border border-[var(--cp-border)] rounded-3xl p-8 shadow-md"
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
+          className="w-full min-w-0 bg-[var(--cp-card)] border border-[var(--cp-border)] rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-md"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
         >
-          <h2 className="text-2xl font-semibold mb-6">Your Order</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold mb-5 sm:mb-6">Your Order</h2>
 
           {cart.length === 0 ? (
             <p className="text-[var(--cp-text)]/60">Your cart is empty.</p>
           ) : (
             <div className="space-y-4">
               {(currentQuote?.lines ?? cart.map((item) => ({ ...item, lineTotal: item.price * item.quantity }))).map((item, index) => (
-                <div key={`${item.id}:${item.color}:${index}`} className="flex justify-between text-sm">
-                  <span>
+                <div key={`${item.id}:${item.color}:${index}`} className="flex justify-between gap-3 text-sm">
+                  <span className="min-w-0 break-words">
                     {item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}
                   </span>
-                  <span>
+                  <span className="shrink-0">
                     {formatMoney(item.lineTotal)}
                   </span>
                 </div>
@@ -338,9 +341,9 @@ export default function CheckoutPage() {
                     <span>−{formatMoney(currentQuote?.discount ?? discount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between font-semibold text-lg">
+                <div className="flex justify-between gap-3 font-semibold text-lg">
                   <span>Total</span>
-                  <span>{currentQuote ? formatMoney(currentQuote.total) : quoteError || "Updating…"}</span>
+                  <span className="text-right">{currentQuote ? formatMoney(currentQuote.total) : quoteError || "Updating…"}</span>
                 </div>
               </div>
             </div>
