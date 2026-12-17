@@ -97,9 +97,30 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
         </div>
       </div>
     </section>}
-    {categories.length > 0 && <section className="mx-auto max-w-[1380px] px-6 py-20 md:px-10 md:py-24">
-      <div className="mb-12 flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--cp-primary)]">Explore the collection</p><h2 className="mt-2 text-3xl font-bold text-[var(--cp-heading)] sm:text-4xl">Shop by Category</h2></div><Link href="/shop" className="text-sm font-medium text-[var(--cp-primary)] underline underline-offset-4">View all categories</Link></div>
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{categories.slice(0, 8).map((category) => <motion.div key={category.name} {...reveal}><Link href={`/shop?category=${encodeURIComponent(category.name)}`} className="group block overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] shadow-[0_5px_22px_rgba(43,18,56,0.07)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(43,18,56,0.14)]"><div className="relative aspect-[4/5] overflow-hidden bg-[var(--cp-surface)]"><CatalogImage src={category.image} alt={category.alt} fill sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" /><div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" /><h3 className="absolute bottom-5 left-5 right-4 text-xl font-bold text-white sm:text-2xl">{category.name}</h3></div></Link></motion.div>)}</div>
+    {categories.length > 0 && <section className="home-categories">
+      <div className="home-categories-inner">
+        <motion.div {...reveal} className="home-categories-head">
+          <div>
+            <p className="home-categories-eyebrow">Explore the collection</p>
+            <h2 className="home-categories-title">Shop by <span>Category</span></h2>
+          </div>
+          <Link href="/shop" className="home-categories-link">View all categories <ArrowRight size={16} aria-hidden="true" /></Link>
+        </motion.div>
+        <div className="home-categories-grid">
+          {categories.slice(0, 8).map((category) => <motion.div key={category.name} {...reveal}>
+            <Link href={`/shop?category=${encodeURIComponent(category.name)}`} className="home-category-card group">
+              <div className="home-category-media">
+                <CatalogImage src={category.image} alt={category.alt} fill sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
+                <span className="home-category-shade" aria-hidden="true" />
+                <span className="home-category-label">
+                  <span className="home-category-name">{category.name}</span>
+                  <span className="home-category-more">Explore <ArrowRight size={14} aria-hidden="true" /></span>
+                </span>
+              </div>
+            </Link>
+          </motion.div>)}
+        </div>
+      </div>
     </section>}
     <section className="home-gallery-preview">
       <div className="home-gallery-heading"><div><p className="gallery-eyebrow">THE SHANTYMAC EXPERIENCE</p><h2>A World of <span>Intimate Elegance</span></h2><p>Explore a collection of moments, inspiration, and thoughtfully selected essentials that celebrate confidence, self-expression, and personal wellness.</p></div><Link href="/gallery" className="gallery-shop-link">Explore Our Gallery <span aria-hidden="true">→</span></Link></div>
