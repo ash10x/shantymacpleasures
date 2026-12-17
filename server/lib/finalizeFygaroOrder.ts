@@ -12,12 +12,12 @@ export async function finalizeFygaroOrder(input: {
   try {
     await client.query("BEGIN");
     const selected = await client.query<{
-      id: number; product_id: number; quantity: number; total_price: number; discount_amount: number;
+      id: number; product_id: number; quantity: number; total_price: number; discount_amount: number; shipping_cost: number;
       payment_status: string; fygaro_transaction_id: string | null;
-    }>("SELECT id, product_id, quantity, total_price, discount_amount, payment_status, fygaro_transaction_id FROM orders WHERE fygaro_reference = $1 ORDER BY id FOR UPDATE", [input.reference]);
+    }>("SELECT id, product_id, quantity, total_price, discount_amount, shipping_cost, payment_status, fygaro_transaction_id FROM orders WHERE fygaro_reference = $1 ORDER BY id FOR UPDATE", [input.reference]);
     if (!selected.rowCount) throw new Error("Unknown Fygaro payment reference.");
     const rows = selected.rows;
-    const expected = rows.reduce((sum, row) => sum + row.total_price, 0) - rows[0].discount_amount;
+    const expected = rows.reduce((sum, row) => sum + row.total_price, 0) - rows[0].discount_amount + rows[0].shipping_cost;
     if (input.currency !== "JMD" || input.amount !== expected) throw new Error("Fygaro payment amount or currency mismatch.");
     if (rows.every((row) => row.payment_status === "paid")) {
       if (rows[0].fygaro_transaction_id === input.transactionId) {

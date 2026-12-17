@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       if (capture.id !== eventCaptureId || capture.supplementary_data?.related_ids?.order_id !== orderId) {
         return Response.json({ error: "Capture does not match the associated PayPal order." }, { status: 409 });
       }
-      const expected = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
+      const expected = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
       if (capture.status !== "COMPLETED" || capture.amount.currency_code !== config.currency || capture.amount.value !== paypalAmount(expected, config.currency)) {
         await db.update(orders).set({ paymentStatus: "mismatch" }).where(eq(orders.paypalOrderId, orderId));
         return Response.json({ received: true });

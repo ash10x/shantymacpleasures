@@ -13,7 +13,7 @@ export async function sendFygaroReceipt(reference: string, transactionId: string
   const productIds = [...new Set(rows.map((row) => row.productId))];
   const productRows = await db.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, productIds));
   const names = new Map(productRows.map((product) => [product.id, product.name]));
-  const total = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
+  const total = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
   const money = new Intl.NumberFormat("en-JM", { style: "currency", currency: "JMD", maximumFractionDigits: 2 }).format(total);
   const list = rows.map((row) => `<li>${escapeHtml(names.get(row.productId) ?? "Product")}${row.productColor ? ` (${escapeHtml(row.productColor)})` : ""} × ${row.quantity}</li>`).join("");
   const transporter = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT), secure: process.env.SMTP_SECURE === "true", auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });

@@ -21,6 +21,7 @@ import {
   Images,
   Shapes,
   Megaphone,
+  Truck,
 } from "lucide-react";
 import type { SessionPayload } from "@/server/lib/auth";
 
@@ -31,6 +32,7 @@ const navItems = [
   { href: "/admin/dashboard/gallery", label: "Gallery", icon: Images },
   { href: "/admin/dashboard/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/dashboard/coupons", label: "Coupons", icon: Tag },
+  { href: "/admin/dashboard/shipping", label: "Shipping", icon: Truck },
   { href: "/admin/dashboard/campaigns?view=dashboard", label: "Campaign Dashboard", icon: Megaphone },
   { href: "/admin/dashboard/campaigns?view=campaigns", label: "Seasonal Campaigns", icon: Tag },
   { href: "/admin/dashboard/campaigns?view=templates", label: "Campaign Templates", icon: Shapes },

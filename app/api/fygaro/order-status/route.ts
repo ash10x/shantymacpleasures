@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   return Response.json({
     status: rows.every((row) => row.paymentStatus === "paid") ? "paid" : rows[0].paymentStatus,
     orderIds: rows.map((row) => row.id),
-    total: rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount,
+    total: rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost,
     items: rows.map((row) => ({ name: names.get(row.productId) ?? "Product", color: row.productColor, quantity: row.quantity })),
   }, { headers: { "Cache-Control": "no-store" } });
 }

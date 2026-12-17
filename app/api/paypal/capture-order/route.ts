@@ -49,7 +49,7 @@ export async function POST(request: Request) {
         .where(and(eq(orders.paypalOrderId, paypalOrderId), eq(orders.paymentStatus, "capturing")));
       return Response.json({ status: "PENDING", orderIds: rows.map((row) => row.id) }, { status: 202 });
     }
-    const expected = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
+    const expected = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
     if (capture.status !== "COMPLETED" || !payment || payment.status !== "COMPLETED" ||
         payment.amount.currency_code !== config.currency || payment.amount.value !== paypalAmount(expected, config.currency)) {
       await db.update(orders).set({ paymentStatus: "mismatch" }).where(eq(orders.paypalOrderId, paypalOrderId));

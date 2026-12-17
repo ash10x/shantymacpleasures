@@ -143,6 +143,21 @@ async function main() {
       '{"theme":{"primary":"#641B2B","secondary":"#D6B477","accent":"#193D32","background":"#FFF9F2","text":"#241A1C"},"announcement":{"visible":true,"text":"Give Something a Little More Personal this Christmas."},"hero":{"visible":true,"heading":"Christmas, Wrapped in Pleasure.","description":"Give Something a Little More Personal.","image":"","mobileImage":"","cta":"Explore the Gift Guide","href":"/shop"},"sections":[{"key":"gift-guide","title":"The Christmas Gift Guide","description":"Thoughtful gifts for every kind of connection.","visible":true,"image":"","productIds":[],"categories":[]},{"key":"bundles","title":"Holiday Bundles","description":"Discover our Starter Kit and Couples Kit.","visible":true,"image":"","productIds":[],"categories":[]}],"footer":{"visible":true,"style":"seasonal"}}'::jsonb)
     ON CONFLICT (slug) DO NOTHING`;
 
+  // 0010 – backoffice-managed shipping options and order shipping details.
+  await sql`CREATE TABLE IF NOT EXISTS shipping_options (
+    id integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    name varchar(120) NOT NULL,
+    description varchar(500) NOT NULL DEFAULT '',
+    price integer NOT NULL DEFAULT 0,
+    active boolean NOT NULL DEFAULT true,
+    display_order integer NOT NULL DEFAULT 0,
+    created_at timestamp NOT NULL DEFAULT now(),
+    updated_at timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_option_id integer`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_option_name varchar(255)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_cost integer NOT NULL DEFAULT 0`;
+
   console.log("All migrations applied.");
 }
 

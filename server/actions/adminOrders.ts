@@ -46,12 +46,18 @@ export async function getOrders() {
       customerCity: orders.customerCity,
       couponCode: orders.couponCode,
       discountAmount: orders.discountAmount,
+      shippingOptionId: orders.shippingOptionId,
+      shippingOptionName: orders.shippingOptionName,
+      shippingCost: orders.shippingCost,
       status: orders.status,
       createdAt: orders.createdAt,
     }).from(orders).orderBy(desc(orders.createdAt));
 
     return legacyOrders.map((order) => ({
       ...order,
+      shippingOptionId: null,
+      shippingOptionName: null,
+      shippingCost: 0,
       paymentMethod: null,
       paypalOrderId: null,
       paypalRequestKey: null,

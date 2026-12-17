@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import db from "@/server/index";
 import { coupons, products } from "@/server/schema";
 import { checkRateLimit } from "@/server/lib/rateLimit";
+import { resolveShippingOption } from "@/server/lib/shipping";
 
 export async function POST(request: Request) {
   try {
@@ -40,7 +41,9 @@ export async function POST(request: Request) {
       if (subtotal * 100 < coupon.minOrder) throw new Error("Your order does not meet that discount code's minimum.");
       discount = coupon.type === "percent" ? Math.round(subtotal * coupon.amount / 100) : Math.min(Math.round(coupon.amount / 100), subtotal);
     }
-    return Response.json({ lines, subtotal, discount, total: subtotal - discount, currency: process.env.PAYPAL_CURRENCY ?? "JMD" }, { headers: { "Cache-Control": "no-store" } });
+    const shippingOptionId = typeof body.shippingOptionId === "number" ? body.shippingOptionId : null;
+    const shipping = await resolveShippingOption(shippingOptionId);
+    return Response.json({ lines, subtotal, discount, shipping: shipping.price, shippingName: shipping.name, total: subtotal - discount + shipping.price, currency: process.env.PAYPAL_CURRENCY ?? "JMD" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Could not calculate your order." }, { status: 400 });
   }

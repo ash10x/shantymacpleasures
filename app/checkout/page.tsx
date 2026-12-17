@@ -9,6 +9,8 @@ import { motion } from "framer-motion";
 import { Loader2, Tag, Check, AlertCircle } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
 
+type ShippingOption = { id: number; name: string; description: string; price: number };
+
 function getErrMsg(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong.";
 }
@@ -35,9 +37,23 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<"manual" | "fygaro">("manual");
   const [fygaroEnabled, setFygaroEnabled] = useState(false);
   const [fygaroPending, setFygaroPending] = useState(false);
-  const [quote, setQuote] = useState<null | { key: string; data: { lines: Array<{ id: number; name: string; color: string; quantity: number; lineTotal: number }>; subtotal: number; discount: number; total: number } }>(null);
+  const [quote, setQuote] = useState<null | { key: string; data: { lines: Array<{ id: number; name: string; color: string; quantity: number; lineTotal: number }>; subtotal: number; discount: number; shipping: number; shippingName: string | null; total: number } }>(null);
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
+  const [shippingOptionsLoaded, setShippingOptionsLoaded] = useState(false);
+  const [shippingOptionId, setShippingOptionId] = useState<number | null>(null);
   const [quoteErrorState, setQuoteError] = useState<null | { key: string; message: string }>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    void fetch("/api/shipping-options", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result: { options?: ShippingOption[] }) => {
+        const options = Array.isArray(result.options) ? result.options : [];
+        setShippingOptions(options);
+        setShippingOptionId(options.length > 0 ? options[0].id : null);
+      })
+      .catch(() => setShippingOptions([]))
+      .finally(() => setShippingOptionsLoaded(true));
+  }, []);
   useEffect(() => {
     void fetch("/api/fygaro/config", { cache: "no-store" })
       .then((response) => response.json())
@@ -51,17 +67,19 @@ export default function CheckoutPage() {
   );
   const cartInput = cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color }));
   const cartSignature = JSON.stringify(cartInput);
-  const quoteKey = JSON.stringify([cartSignature, couponCode]);
+  const quoteKey = JSON.stringify([cartSignature, couponCode, shippingOptionId]);
+  const selectedShipping = shippingOptions.find((option) => option.id === shippingOptionId) ?? null;
   const currentQuote = quote?.key === quoteKey ? quote.data : null;
   const quoteError = quoteErrorState?.key === quoteKey ? quoteErrorState.message : "";
 
   const handleFygaroCheckout = async () => {
     if (!formRef.current?.reportValidity()) return;
     if (!fygaroEnabled) { setError("Fygaro checkout is not available until merchant and product approval is confirmed."); return; }
+    if (shippingOptions.length > 0 && shippingOptionId === null) { setError("Choose a shipping option."); return; }
     setError("");
     setFygaroPending(true);
     try {
-      const checkoutFingerprint = JSON.stringify([cartSignature, form, couponCode]);
+      const checkoutFingerprint = JSON.stringify([cartSignature, form, couponCode, shippingOptionId]);
       const savedAttempt = sessionStorage.getItem("shantymac-fygaro-attempt");
       let requestKey = "";
       try {
@@ -76,7 +94,7 @@ export default function CheckoutPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: form.name, customerEmail: form.email, customerAddress: form.address, customerCity: form.city,
-          couponCode: couponCode || undefined, requestKey,
+          couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, requestKey,
           cart: cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color })),
         }),
       });
@@ -91,10 +109,10 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    if (!cartSignature || cartSignature === "[]") return () => controller.abort();
+    if (!cartSignature || cartSignature === "[]" || !shippingOptionsLoaded) return () => controller.abort();
     void fetch("/api/paypal/quote", {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-      body: JSON.stringify({ cart: JSON.parse(cartSignature), couponCode: couponCode || undefined }),
+      body: JSON.stringify({ cart: JSON.parse(cartSignature), couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined }),
     }).then(async (response) => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not calculate your order.");
@@ -103,7 +121,7 @@ export default function CheckoutPage() {
       if (!controller.signal.aborted) setQuoteError({ key: quoteKey, message: reason instanceof Error ? reason.message : "Could not calculate your order." });
     });
     return () => controller.abort();
-  }, [cartSignature, couponCode, quoteKey]);
+  }, [cartSignature, couponCode, quoteKey, shippingOptionId, shippingOptionsLoaded]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -129,6 +147,7 @@ export default function CheckoutPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+    if (shippingOptions.length > 0 && shippingOptionId === null) { setError("Choose a shipping option."); return; }
     setError("");
     startTransition(async () => {
       try {
@@ -138,6 +157,7 @@ export default function CheckoutPage() {
           customerAddress: form.address,
           customerCity: form.city,
           couponCode: couponCode || undefined,
+          shippingOptionId: shippingOptionId ?? undefined,
           cart: cart.map((i) => ({
             id: i.id,
             name: i.name,
@@ -215,6 +235,29 @@ export default function CheckoutPage() {
               className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
 
+            {/* Shipping */}
+            <fieldset className="space-y-3">
+              <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50">Shipping method</legend>
+              {!shippingOptionsLoaded ? (
+                <p className="text-sm text-[var(--cp-text)]/60">Loading shipping options…</p>
+              ) : shippingOptions.length === 0 ? (
+                <p className="text-sm text-[var(--cp-text)]/60">Shipping will be confirmed with your order.</p>
+              ) : (
+                shippingOptions.map((option) => (
+                  <label key={option.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${shippingOptionId === option.id ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
+                    <input type="radio" name="shippingOption" value={option.id} required checked={shippingOptionId === option.id} onChange={() => setShippingOptionId(option.id)} className="mt-1 shrink-0" />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="text-sm font-semibold">{option.name}</span>
+                        <span className="shrink-0 text-sm font-semibold">{option.price === 0 ? "Free" : formatMoney(option.price)}</span>
+                      </span>
+                      {option.description && <span className="text-sm text-[var(--cp-text)]/60">{option.description}</span>}
+                    </span>
+                  </label>
+                ))
+              )}
+            </fieldset>
+
             {/* Coupon */}
             <div className="rounded-xl border border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60 p-4 space-y-2">
               <label htmlFor="checkout-coupon" className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50 flex items-center gap-1">
@@ -279,7 +322,7 @@ export default function CheckoutPage() {
             </fieldset>
 
             <p className="text-xs leading-5 text-[var(--cp-text)]/55">
-              Shipping and taxes are not calculated here. Review our <Link className="underline underline-offset-2" href="/shipping">shipping and returns information</Link> and <Link className="underline underline-offset-2" href="/terms">terms</Link>; final charges are confirmed before payment.
+              Shipping is added from the option you select. Taxes are not calculated here. Review our <Link className="underline underline-offset-2" href="/shipping">shipping and returns information</Link> and <Link className="underline underline-offset-2" href="/terms">terms</Link>; final charges are confirmed before payment.
             </p>
 
             {error && (
@@ -339,6 +382,16 @@ export default function CheckoutPage() {
                   <div className="flex justify-between text-sm text-green-600 font-medium">
                     <span>Discount</span>
                     <span>−{formatMoney(currentQuote?.discount ?? discount)}</span>
+                  </div>
+                )}
+                {(selectedShipping || (currentQuote && currentQuote.shipping > 0)) && (
+                  <div className="flex justify-between gap-3 text-sm text-[var(--cp-text)]/60">
+                    <span className="min-w-0 break-words">
+                      Shipping{currentQuote?.shippingName ? ` (${currentQuote.shippingName})` : selectedShipping ? ` (${selectedShipping.name})` : ""}
+                    </span>
+                    <span className="shrink-0">
+                      {(currentQuote?.shipping ?? selectedShipping?.price ?? 0) === 0 ? "Free" : formatMoney(currentQuote?.shipping ?? selectedShipping?.price ?? 0)}
+                    </span>
                   </div>
                 )}
                 <div className="flex justify-between gap-3 font-semibold text-lg">

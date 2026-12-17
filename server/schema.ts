@@ -80,6 +80,9 @@ export const orders = pgTable("orders", {
   customerCity: varchar("customer_city", { length: 255 }),
   couponCode: varchar("coupon_code", { length: 100 }),
   discountAmount: integer("discount_amount").notNull().default(0),
+  shippingOptionId: integer("shipping_option_id"),
+  shippingOptionName: varchar("shipping_option_name", { length: 255 }),
+  shippingCost: integer("shipping_cost").notNull().default(0),
   status: varchar("status", { length: 50 }).notNull().default("pending"),
   // Nullable to support legacy orders without inventing historical payment data.
   paymentMethod: varchar("payment_method", { length: 30 }),
@@ -113,6 +116,17 @@ export const coupons = pgTable("coupons", {
   active: boolean().notNull().default(true),
   expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const shippingOptions = pgTable("shipping_options", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar({ length: 120 }).notNull(),
+  description: varchar({ length: 500 }).notNull().default(""),
+  price: integer().notNull().default(0), // whole JMD
+  active: boolean().notNull().default(true),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const users = pgTable("users", {

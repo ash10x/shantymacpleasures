@@ -18,6 +18,8 @@ type Order = {
   customerCity: string | null;
   couponCode: string | null;
   discountAmount: number;
+  shippingOptionName: string | null;
+  shippingCost: number;
   status: string;
   paymentMethod: string | null;
   paypalOrderId: string | null;
@@ -127,6 +129,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                   <th>Qty</th>
                   <th>Total</th>
                   <th>Coupon</th>
+                  <th>Shipping</th>
                   <th>Payment</th>
                   <th>Status</th>
                 </tr>
@@ -160,6 +163,16 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                       {order.couponCode
                         ? <span className="admin-badge admin-badge-purple">{order.couponCode}</span>
                         : <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="text-xs">
+                      {order.shippingOptionName ? (
+                        <>
+                          <p className="font-medium text-slate-700">{order.shippingOptionName}</p>
+                          <p className="text-slate-500">{order.shippingCost > 0 ? formatMoney(order.shippingCost) : "Free"}</p>
+                        </>
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
                     </td>
                     <td className="min-w-44 text-xs">
                       <p className="font-medium capitalize">{order.paymentMethod === "paypal" ? "PayPal (disabled)" : order.paymentMethod === "fygaro" ? "Fygaro" : "Manual"}</p>

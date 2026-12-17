@@ -11,7 +11,7 @@ function ConfirmationContent() {
   const ids = params.get("ids")?.split(",").filter(Boolean) ?? [];
   const idsParam = ids.join(",");
   const email = params.get("email") ?? "";
-  const [details, setDetails] = useState<null | { paymentMethod: string | null; paymentStatus: string | null; total: number; paypal: { status: string | null } | null; items: Array<{ name: string; color: string; quantity: number; lineTotal: number }> }>(null);
+  const [details, setDetails] = useState<null | { paymentMethod: string | null; paymentStatus: string | null; total: number; shipping?: { name: string | null; cost: number }; paypal: { status: string | null } | null; items: Array<{ name: string; color: string; quantity: number; lineTotal: number }> }>(null);
   useEffect(() => {
     if (!idsParam || !email) return;
     const query = new URLSearchParams({ ids: idsParam, email });
@@ -60,6 +60,7 @@ function ConfirmationContent() {
               {details && <>
                 <div className="border-t border-[var(--cp-border)]/10 pt-3">
                   {details.items.map((item, index) => <p key={`${item.name}-${index}`}>{item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}</p>)}
+                  {details.shipping?.name && <p>Shipping ({details.shipping.name}): {details.shipping.cost === 0 ? "Free" : formatMoney(details.shipping.cost)}</p>}
                   <p className="mt-2 font-semibold">Total: {formatMoney(details.total)}</p>
                 </div>
               </>}

@@ -10,9 +10,9 @@ export async function finalizePayPalOrder(paypalOrderId: string, captureId: stri
   try {
     await client.query("BEGIN");
     const selected = await client.query<{
-      id: number; product_id: number; quantity: number; total_price: number; discount_amount: number; payment_status: string;
+      id: number; product_id: number; quantity: number; total_price: number; discount_amount: number; shipping_cost: number; payment_status: string;
     }>(
-      `SELECT id, product_id, quantity, total_price, discount_amount, payment_status
+      `SELECT id, product_id, quantity, total_price, discount_amount, shipping_cost, payment_status
        FROM orders WHERE paypal_order_id = $1 ORDER BY id FOR UPDATE`,
       [paypalOrderId],
     );
@@ -35,7 +35,7 @@ export async function finalizePayPalOrder(paypalOrderId: string, captureId: stri
     }
     if (inventoryIssue) await client.query("ROLLBACK TO SAVEPOINT inventory_adjustment");
     await client.query("RELEASE SAVEPOINT inventory_adjustment");
-    const totalAmount = selected.rows.reduce((sum, row) => sum + row.total_price, 0) - selected.rows[0].discount_amount;
+    const totalAmount = selected.rows.reduce((sum, row) => sum + row.total_price, 0) - selected.rows[0].discount_amount + selected.rows[0].shipping_cost;
     await client.query(
       `UPDATE orders SET payment_status = 'paid', paypal_capture_id = $2, payment_amount = $3,
        payment_currency = 'JMD', payment_date = now(), status = $4 WHERE paypal_order_id = $1`,

@@ -27,6 +27,7 @@ export async function POST(request: Request) {
         customerAddress: input.customerAddress,
         customerCity: input.customerCity,
         couponCode: typeof input.couponCode === "string" ? input.couponCode : undefined,
+        shippingOptionId: typeof input.shippingOptionId === "number" ? input.shippingOptionId : null,
         cart: input.cart.map((item: { id: number; quantity: number; color?: string }) => ({ id: item.id, name: "", price: 0, quantity: item.quantity, color: item.color })),
         fygaroRequestKey: input.requestKey,
       });
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
     if (!reference) return Response.json({ error: "Unable to prepare this order for payment." }, { status: 409 });
     const rows = await db.select().from(orders).where(eq(orders.fygaroReference, reference)).orderBy(asc(orders.id));
     if (!rows.length || rows.some((row) => row.paymentStatus === "paid")) return Response.json({ error: "This order cannot be paid again." }, { status: 409 });
-    const amount = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
+    const amount = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
     const checkoutUrl = createFygaroCheckoutUrl({ amount, currency: config.currency, reference, customerName: rows[0].customerName, customerEmail: rows[0].customerEmail });
     return Response.json({ checkoutUrl }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

@@ -16,7 +16,7 @@ export async function sendPayPalReceipt(paypalOrderId: string, captureId: string
   const productIds = [...new Set(rows.map((row) => row.productId))];
   const productsList = await db.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, productIds));
   const names = new Map(productsList.map((product) => [product.id, product.name]));
-  const total = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
+  const total = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
   const money = new Intl.NumberFormat("en-JM", { style: "currency", currency: "JMD", maximumFractionDigits: 0 }).format(total);
   const fulfillmentMessage = inventoryIssue
     ? "Your payment is confirmed. We are reviewing item availability and will contact you about fulfillment."

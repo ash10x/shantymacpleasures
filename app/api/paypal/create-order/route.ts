@@ -39,6 +39,7 @@ export async function POST(request: Request) {
         customerAddress: input.customerAddress,
         customerCity: input.customerCity,
         couponCode: input.couponCode || undefined,
+        shippingOptionId: typeof input.shippingOptionId === "number" ? input.shippingOptionId : null,
         cart: input.cart.map((item: { id: number; quantity: number; color?: string }) => ({
           id: item.id, name: "", price: 0, quantity: item.quantity, color: item.color,
         })),
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
       await db.update(orders).set({ paypalRequestKey: requestId }).where(eq(orders.id, result.orderIds[0]));
       rows = await db.select().from(orders).where(eq(orders.paypalOrderId, pendingId)).orderBy(asc(orders.id));
     }
-    const totalJmd = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount;
+    const totalJmd = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
     if (totalJmd <= 0) return Response.json({ error: "PayPal cannot process a zero-value order." }, { status: 400 });
     const body = await paypalRequest<CreateResult>("/v2/checkout/orders", {
       method: "POST",

@@ -3,6 +3,7 @@
 import db from "../index";
 import { orders, coupons, products } from "../schema";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { resolveShippingOption } from "../lib/shipping";
 
 export type CartItem = {
   id: number;
@@ -18,6 +19,7 @@ export type OrderInput = {
   customerAddress: string;
   customerCity: string;
   couponCode?: string;
+  shippingOptionId?: number | null;
   cart: CartItem[];
   fygaroRequestKey?: string;
 };
@@ -61,6 +63,8 @@ export async function placeOrder(input: OrderInput) {
   }
   const subtotal = verifiedCart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   if (!Number.isSafeInteger(subtotal)) throw new Error("Order total is invalid");
+
+  const shipping = await resolveShippingOption(input.shippingOptionId);
 
   let discountAmount = 0;
   let appliedCoupon: string | undefined;
@@ -108,6 +112,9 @@ export async function placeOrder(input: OrderInput) {
         customerCity: input.customerCity,
         couponCode: appliedCoupon ?? null,
         discountAmount: idx === 0 ? discountAmount : 0,
+        shippingOptionId: idx === 0 ? shipping.id : null,
+        shippingOptionName: idx === 0 ? shipping.name : null,
+        shippingCost: idx === 0 ? shipping.price : 0,
         status: "pending",
         paymentMethod: "manual",
         paymentStatus: "unpaid",
@@ -121,7 +128,7 @@ export async function placeOrder(input: OrderInput) {
     throw error;
   }
 
-  return { orderIds: inserted.map((r) => r.id), discountAmount };
+  return { orderIds: inserted.map((r) => r.id), discountAmount, shippingCost: shipping.price };
 }
 
 export async function validateCoupon(code: string, subtotal: number) {

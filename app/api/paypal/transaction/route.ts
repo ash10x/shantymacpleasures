@@ -46,7 +46,8 @@ export async function GET(request: Request) {
     paymentStatus: rows[0].paymentStatus,
     paypal,
     orderIds: rows.map((row) => row.id),
-    total: rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount,
+    total: rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost,
+    shipping: { name: rows[0].shippingOptionName, cost: rows[0].shippingCost },
     items: rows.map((row) => ({ name: names.get(row.productId) ?? "Product", color: row.productColor, quantity: row.quantity, lineTotal: row.totalPrice })),
   }, { headers: { "Cache-Control": "no-store" } });
 }
