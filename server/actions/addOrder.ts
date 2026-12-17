@@ -2,8 +2,9 @@
 
 import db from "../index";
 import { orders, coupons, products } from "../schema";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { resolveShippingOption } from "../lib/shipping";
+import { sendOrderReceipt } from "../lib/orderReceipt";
 
 export type CartItem = {
   id: number;
@@ -16,12 +17,12 @@ export type CartItem = {
 export type OrderInput = {
   customerName: string;
   customerEmail: string;
-  customerAddress: string;
-  customerCity: string;
+  customerPhone: string;
   couponCode?: string;
   shippingOptionId?: number | null;
   cart: CartItem[];
   fygaroRequestKey?: string;
+  paymentMethod?: "manual" | "paypal" | "fygaro";
 };
 
 export async function placeOrder(input: OrderInput) {
@@ -33,7 +34,8 @@ export async function placeOrder(input: OrderInput) {
   if (!Array.isArray(input.cart) || input.cart.length === 0 || input.cart.length > 50) throw new Error("Cart is empty or invalid");
   if (!input.customerName?.trim() || input.customerName.length > 255) throw new Error("Enter a valid name");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.customerEmail ?? "") || input.customerEmail.length > 255) throw new Error("Enter a valid email address");
-  if (!input.customerAddress?.trim() || input.customerAddress.length > 500 || !input.customerCity?.trim() || input.customerCity.length > 255) throw new Error("Enter a valid shipping address");
+  const phone = input.customerPhone?.trim() ?? "";
+  if (!/^[+\d][\d\s().-]{6,28}$/.test(phone) || phone.replace(/\D/g, "").length < 7) throw new Error("Enter a valid phone number");
 
   const quantities = new Map<string, { id: number; quantity: number; color: string }>();
   const productQuantities = new Map<number, number>();
@@ -108,8 +110,7 @@ export async function placeOrder(input: OrderInput) {
         totalPrice: item.product.price * item.quantity,
         customerName: input.customerName,
         customerEmail: input.customerEmail,
-        customerAddress: input.customerAddress,
-        customerCity: input.customerCity,
+        customerPhone: phone,
         couponCode: appliedCoupon ?? null,
         discountAmount: idx === 0 ? discountAmount : 0,
         shippingOptionId: idx === 0 ? shipping.id : null,
@@ -128,7 +129,17 @@ export async function placeOrder(input: OrderInput) {
     throw error;
   }
 
-  return { orderIds: inserted.map((r) => r.id), discountAmount, shippingCost: shipping.price };
+  const orderIds = inserted.map((r) => r.id);
+  if ((input.paymentMethod ?? "manual") === "manual") {
+    try {
+      const rows = await db.select().from(orders).where(inArray(orders.id, orderIds));
+      await sendOrderReceipt(rows, { paid: false, methodLabel: "Order request" });
+    } catch (error) {
+      console.error("Order confirmation email failed", error);
+    }
+  }
+
+  return { orderIds, discountAmount, shippingCost: shipping.price };
 }
 
 export async function validateCoupon(code: string, subtotal: number) {

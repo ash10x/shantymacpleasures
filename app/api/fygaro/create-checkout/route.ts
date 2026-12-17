@@ -24,10 +24,10 @@ export async function POST(request: Request) {
       const placed = await placeOrder({
         customerName: input.customerName,
         customerEmail: input.customerEmail,
-        customerAddress: input.customerAddress,
-        customerCity: input.customerCity,
+        customerPhone: input.customerPhone,
         couponCode: typeof input.couponCode === "string" ? input.couponCode : undefined,
         shippingOptionId: typeof input.shippingOptionId === "number" ? input.shippingOptionId : null,
+        paymentMethod: "fygaro",
         cart: input.cart.map((item: { id: number; quantity: number; color?: string }) => ({ id: item.id, name: "", price: 0, quantity: item.quantity, color: item.color })),
         fygaroRequestKey: input.requestKey,
       });

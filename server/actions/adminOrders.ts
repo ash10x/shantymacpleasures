@@ -42,6 +42,7 @@ export async function getOrders() {
       productColor: orders.productColor,
       customerName: orders.customerName,
       customerEmail: orders.customerEmail,
+      customerPhone: orders.customerPhone,
       customerAddress: orders.customerAddress,
       customerCity: orders.customerCity,
       couponCode: orders.couponCode,

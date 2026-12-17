@@ -77,6 +77,7 @@ export const orders = pgTable("orders", {
   productColor: varchar("product_color", { length: 255 }).notNull().default(""),
   customerName: varchar("customer_name", { length: 255 }).notNull(),
   customerEmail: varchar("customer_email", { length: 255 }).notNull(),
+  customerPhone: varchar("customer_phone", { length: 30 }),
   customerAddress: varchar("customer_address", { length: 500 }),
   customerCity: varchar("customer_city", { length: 255 }),
   couponCode: varchar("coupon_code", { length: 100 }),

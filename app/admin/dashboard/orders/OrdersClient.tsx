@@ -14,6 +14,7 @@ type Order = {
   totalPrice: number;
   customerName: string;
   customerEmail: string;
+  customerPhone: string | null;
   customerAddress: string | null;
   customerCity: string | null;
   couponCode: string | null;
@@ -144,7 +145,10 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                     <td>
                       <p className="font-medium text-slate-800">{order.customerName}</p>
                       <p className="text-xs text-slate-400">{order.customerEmail}</p>
-                      {order.customerCity && (
+                      {order.customerPhone && (
+                        <p className="text-xs text-slate-400">{order.customerPhone}</p>
+                      )}
+                      {!order.customerPhone && order.customerCity && (
                         <p className="text-xs text-slate-400">{order.customerCity}</p>
                       )}
                     </td>

@@ -166,6 +166,9 @@ async function main() {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_option_name varchar(255)`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_cost integer NOT NULL DEFAULT 0`;
 
+  // 0012 – customer phone number for checkout contact.
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_phone varchar(30)`;
+
   console.log("All migrations applied.");
 }
 

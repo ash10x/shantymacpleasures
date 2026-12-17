@@ -11,7 +11,7 @@ const requiredColumns: Record<string, string[]> = {
   product_categories: ["name", "description", "image", "banner_title", "display_order", "created_at", "updated_at"],
   orders: [
     "id", "product_id", "quantity", "total_price", "product_color", "customer_name", "customer_email",
-    "customer_address", "customer_city", "coupon_code", "discount_amount", "status", "payment_method",
+    "customer_phone", "customer_address", "customer_city", "coupon_code", "discount_amount", "status", "payment_method",
     "paypal_order_id", "paypal_request_key", "paypal_capture_id", "fygaro_request_key", "fygaro_reference",
     "fygaro_payment_reference", "fygaro_transaction_id", "fygaro_auth_code", "payment_status",
     "payment_amount", "payment_currency", "payment_date", "created_at",

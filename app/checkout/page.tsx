@@ -8,6 +8,7 @@ import { placeOrder, validateCoupon } from "@/server/actions/addOrder";
 import { motion } from "framer-motion";
 import { Loader2, Tag, Check, AlertCircle } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
+import CatalogImage from "../components/CatalogImage";
 
 type ShippingSubOption = { id: number; name: string; description: string; price: number };
 type ShippingOption = { id: number; name: string; description: string; price: number; subOptions: ShippingSubOption[] };
@@ -23,8 +24,7 @@ export default function CheckoutPage() {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    address: "",
-    city: "",
+    phone: "",
   });
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);
@@ -87,6 +87,8 @@ export default function CheckoutPage() {
   const currentQuote = quote?.key === quoteKey ? quote.data : null;
   const quoteError = quoteErrorState?.key === quoteKey ? quoteErrorState.message : "";
 
+  const cartImage = (id: number, color: string) => cart.find((item) => item.id === id && item.color === color)?.image ?? "";
+
   const handleFygaroCheckout = async () => {
     if (!formRef.current?.reportValidity()) return;
     if (!fygaroEnabled) { setError("Fygaro checkout is not available until merchant and product approval is confirmed."); return; }
@@ -108,7 +110,7 @@ export default function CheckoutPage() {
       const response = await fetch("/api/fygaro/create-checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerName: form.name, customerEmail: form.email, customerAddress: form.address, customerCity: form.city,
+          customerName: form.name, customerEmail: form.email, customerPhone: form.phone,
           couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, requestKey,
           cart: cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color })),
         }),
@@ -169,10 +171,10 @@ export default function CheckoutPage() {
         const { orderIds } = await placeOrder({
           customerName: form.name,
           customerEmail: form.email,
-          customerAddress: form.address,
-          customerCity: form.city,
+          customerPhone: form.phone,
           couponCode: couponCode || undefined,
           shippingOptionId: shippingOptionId ?? undefined,
+          paymentMethod: "manual" as const,
           cart: cart.map((i) => ({
             id: i.id,
             name: i.name,
@@ -227,25 +229,19 @@ export default function CheckoutPage() {
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
-            <label htmlFor="checkout-address" className="sr-only">Shipping address</label>
+            <label htmlFor="checkout-phone" className="sr-only">Phone number</label>
             <input
-              id="checkout-address"
-              type="text"
-              name="address"
-              placeholder="Shipping Address"
+              id="checkout-phone"
+              type="tel"
+              name="phone"
+              placeholder="Phone Number"
               required
-              value={form.address}
-              onChange={handleChange}
-              className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
-            />
-            <label htmlFor="checkout-city" className="sr-only">City</label>
-            <input
-              id="checkout-city"
-              type="text"
-              name="city"
-              placeholder="City"
-              required
-              value={form.city}
+              autoComplete="tel"
+              minLength={7}
+              maxLength={30}
+              pattern="[+0-9][0-9\\s().-]{6,28}"
+              title="Enter a valid phone number, for example +1 876 555 0123"
+              value={form.phone}
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
             />
@@ -399,16 +395,32 @@ export default function CheckoutPage() {
             <p className="text-[var(--cp-text)]/60">Your cart is empty.</p>
           ) : (
             <div className="space-y-4">
-              {(currentQuote?.lines ?? cart.map((item) => ({ ...item, lineTotal: item.price * item.quantity }))).map((item, index) => (
-                <div key={`${item.id}:${item.color}:${index}`} className="flex justify-between gap-3 text-sm">
-                  <span className="min-w-0 break-words">
-                    {item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}
-                  </span>
-                  <span className="shrink-0">
-                    {formatMoney(item.lineTotal)}
-                  </span>
-                </div>
-              ))}
+              {(currentQuote?.lines ?? cart.map((item) => ({ ...item, lineTotal: item.price * item.quantity }))).map((item, index) => {
+                const image = cartImage(item.id, item.color);
+                return (
+                  <div key={`${item.id}:${item.color}:${index}`} className="flex items-start justify-between gap-3 text-sm">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {image ? (
+                        <CatalogImage
+                          src={image}
+                          alt={`${item.name}${item.color ? ` (${item.color})` : ""}`}
+                          width={48}
+                          height={48}
+                          className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="h-12 w-12 shrink-0 rounded-lg bg-[var(--cp-surface-2)]" aria-hidden="true" />
+                      )}
+                      <span className="min-w-0 break-words">
+                        {item.name}{item.color ? ` (${item.color})` : ""} × {item.quantity}
+                      </span>
+                    </div>
+                    <span className="shrink-0">
+                      {formatMoney(item.lineTotal)}
+                    </span>
+                  </div>
+                );
+              })}
               <div className="border-t pt-4 space-y-2">
                 <div className="flex justify-between text-sm text-[var(--cp-text)]/60">
                   <span>Subtotal</span>
