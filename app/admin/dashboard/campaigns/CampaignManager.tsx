@@ -25,6 +25,7 @@ type CampaignConfig = {
   hero?: { visible?: boolean; heading?: string; description?: string; image?: string; mobileImage?: string; cta?: string; href?: string };
   sections?: Section[];
   footer?: { visible?: boolean; style?: string };
+  decorations?: { visible?: boolean };
 };
 
 type Campaign = {
@@ -138,6 +139,7 @@ const empty = (type = "custom"): Draft => ({
       { key: "featured", title: "Thoughtfully chosen for the season", description: "Discover the collection.", visible: true, image: "", productIds: [], categories: [] },
     ],
     footer: { visible: true, style: "seasonal" },
+    decorations: { visible: true },
   },
 });
 
@@ -750,6 +752,9 @@ export default function CampaignManager({
                   <span className="ml-4">
                     <input type="checkbox" checked={!!edit.config.announcement?.visible} onChange={(e) => update("config.announcement.visible", e.target.checked)} /> Show announcement
                   </span>
+                </label>
+                <label className="block text-sm">
+                  <input type="checkbox" checked={edit.config.decorations?.visible !== false} onChange={(e) => update("config.decorations.visible", e.target.checked)} /> Show seasonal decorations (snow, hearts, sparkles and more)
                 </label>
               </div>
             </div>

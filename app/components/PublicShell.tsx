@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 import Navbar from "./navigation";
 import Footer from "./footer";
-import type { CampaignTheme } from "@/server/lib/activeCampaign";
+import CampaignDecor from "./CampaignDecor";
+import type { CampaignTheme, CampaignVisuals } from "@/server/lib/activeCampaign";
 
 function themeStyle(theme: CampaignTheme | null): CSSProperties | undefined {
   if (!theme) return undefined;
@@ -19,24 +20,27 @@ function themeStyle(theme: CampaignTheme | null): CSSProperties | undefined {
 
 export default function PublicShell({
   children,
-  campaignTheme = null,
+  campaign = null,
 }: {
   children: React.ReactNode;
-  campaignTheme?: CampaignTheme | null;
+  campaign?: CampaignVisuals | null;
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
 
   if (isAdmin) return <>{children}</>;
 
-  const themed = !!campaignTheme && Object.keys(campaignTheme).length > 0;
+  const theme =
+    campaign && Object.keys(campaign.theme).length > 0 ? campaign.theme : null;
+  const showDecor = !!campaign && campaign.decorations;
 
   return (
     <div
-      data-campaign-theme={themed ? "true" : undefined}
-      style={themeStyle(themed ? campaignTheme : null)}
+      data-campaign-theme={theme ? "true" : undefined}
+      style={themeStyle(theme)}
       className="min-h-screen"
     >
+      {showDecor && <CampaignDecor type={campaign.type} />}
       <Navbar />
       {children}
       <Footer />
