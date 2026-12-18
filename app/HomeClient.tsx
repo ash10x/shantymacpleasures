@@ -64,7 +64,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
       </motion.div>
       <div aria-hidden="true" className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[11px] text-[var(--cp-muted)]">Scroll<ArrowDown size={14} /></div>
     </section>}
-    {campaignSections.map((section: any) => <section key={section.key} className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20" style={{ backgroundColor: section.background || "transparent" }}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-bold" style={{ color: theme.primary }}>{section.title}</h2>{section.description && <p className="mt-2 max-w-2xl">{section.description}</p>}</div>{section.categories?.length > 0 && <Link href={`/shop?category=${encodeURIComponent(section.categories[0])}`} className="underline underline-offset-4">Shop collection</Link>}</div>{section.image && <img src={section.image} alt="" className="mb-6 max-h-80 w-full rounded-2xl object-cover" />}<div className="grid grid-cols-2 gap-4 md:grid-cols-4">{campaignProducts(section).slice(0, section.limit || 4).map((product: Product) => <Link key={product.id} href={`/shop/${product.id}`} className="rounded-2xl bg-[var(--cp-card)] p-4 text-[var(--cp-text)] shadow-sm"><CatalogImage src={product.image} alt={product.imageAlt || product.name} width={360} height={360} className="h-44 w-full object-contain"/><h3 className="mt-2 font-semibold">{product.name}</h3><p>{formatMoney(product.price)}</p><p className="text-xs">{product.quantity > 0 ? "Available" : "Sold out"}</p></Link>)}</div></section>)}
+    {campaignSections.map((section: any) => <section key={section.key} className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20" style={{ backgroundColor: section.background || "transparent" }}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-bold" style={{ color: theme.primary }}>{section.title}</h2>{section.description && <p className="mt-2 max-w-2xl">{section.description}</p>}</div>{section.categories?.length > 0 && <Link href={`/shop?category=${encodeURIComponent(section.categories[0])}`} className="underline underline-offset-4">Shop collection</Link>}</div>{section.image && <img src={section.image} alt="" className="mb-6 max-h-80 w-full rounded-2xl object-cover" />}<div className="grid grid-cols-2 gap-4 md:grid-cols-4">{campaignProducts(section).slice(0, section.limit || 4).map((product: Product) => <Link key={product.id} href={`/shop/${product.id}`} className="rounded-2xl bg-[var(--cp-card)] p-4 text-[var(--cp-text)] shadow-sm"><CatalogImage src={product.image} alt={product.imageAlt || product.name} width={360} height={360} className="h-44 w-full object-contain"/><h3 className="mt-2 font-semibold">{product.name}</h3><p>{formatMoney(product.price).replace(/JMD\s*/, "$")}</p><p className="text-xs">{product.quantity > 0 ? "Available" : "Sold out"}</p></Link>)}</div></section>)}
     {featuredProducts.length > 0 && <section className="home-products home-featured">
       <div className="home-products-inner">
         <motion.div {...reveal} className="home-products-head">
@@ -85,7 +85,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
               </div>
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
-                <p className="home-product-price">{formatMoney(product.price).replace("JMD ", "$")}</p>
+                <p className="home-product-price">{formatMoney(product.price).replace(/JMD\s*/, "$")}</p>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
@@ -121,7 +121,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
               </div>
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
-                <p className="home-product-price">{formatMoney(product.price).replace("JMD ", "$")}</p>
+                <p className="home-product-price">{formatMoney(product.price).replace(/JMD\s*/, "$")}</p>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
