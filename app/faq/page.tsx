@@ -12,7 +12,7 @@ export default async function FaqPage() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-32">
       <h1 className="text-4xl font-semibold">Frequently Asked Questions</h1>
-      <p className="mt-3 text-sm text-[var(--cp-text)]/60">Last reviewed: November 17, 2026.</p>
+      <p className="mt-3 text-sm text-[var(--cp-text)]/60">Last reviewed: December 18, 2026.</p>
       <div className="mt-10 space-y-6">
         {items.length === 0 ? (
           <p className="text-[var(--cp-text)]/60">No questions have been added yet. Contact us for help.</p>

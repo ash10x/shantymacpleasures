@@ -308,7 +308,7 @@ body {
 .home-product-badge-muted { top: auto; bottom: 1rem; left: 1rem; background: rgba(0,0,0,.78); box-shadow: none; }
 .home-product-info { padding: 1.25rem 1.35rem .25rem; }
 .home-product-name { overflow: hidden; margin: 0; color: var(--cp-heading); font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%); mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%); }
-.home-product-price { margin: .45rem 0 0; color: var(--cp-muted); font-size: 1.02rem; font-weight: 600; }
+.home-product-price { margin: .45rem 0 0; color: var(--cp-muted); font-size: 1.35rem; font-weight: 700; }
 .home-product-cta { display: flex; width: calc(100% - 2.7rem); min-height: 48px; align-items: center; justify-content: center; margin: .95rem 1.35rem 1.35rem; border: 0; border-radius: 999px; padding: .75rem 1.25rem; background: linear-gradient(100deg, var(--cp-cta-from), var(--cp-cta-to)); color: #fff; font-size: .9rem; font-weight: 600; box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--cp-cta-from) 65%, transparent), inset 0 1px 0 rgba(255,255,255,.28); cursor: pointer; transition: transform .25s ease, filter .25s ease, box-shadow .25s ease, opacity .25s ease; }
 .home-product-cta:hover { filter: brightness(1.06); transform: translateY(-2px); box-shadow: 0 16px 28px -12px color-mix(in srgb, var(--cp-cta-to) 65%, transparent), inset 0 1px 0 rgba(255,255,255,.28); }
 .home-product-cta:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 3px; }
