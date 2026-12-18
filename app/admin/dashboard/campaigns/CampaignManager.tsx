@@ -24,6 +24,9 @@ type CampaignConfig = {
   announcement?: { visible?: boolean; text?: string };
   hero?: { visible?: boolean; heading?: string; description?: string; image?: string; mobileImage?: string; cta?: string; href?: string };
   sections?: Section[];
+  showFeaturedProducts?: boolean;
+  showNewArrivals?: boolean;
+  showCategories?: boolean;
   footer?: { visible?: boolean; style?: string };
   decorations?: { visible?: boolean };
 };
@@ -138,6 +141,9 @@ const empty = (type = "custom"): Draft => ({
     sections: [
       { key: "featured", title: "Thoughtfully chosen for the season", description: "Discover the collection.", visible: true, image: "", productIds: [], categories: [] },
     ],
+    showFeaturedProducts: true,
+    showNewArrivals: true,
+    showCategories: true,
     footer: { visible: true, style: "seasonal" },
     decorations: { visible: true },
   },
@@ -535,12 +541,20 @@ export default function CampaignManager({
                       <span key={key} title={key} className="h-4 w-4 rounded-full border border-slate-200" style={{ backgroundColor: value }} />
                     ))}
                   </div>
-                  <button
-                    className="admin-button-secondary mt-3"
-                    onClick={() => startEdit({ ...empty(t.type), name: t.name, slug: slugify(t.name) })}
-                  >
-                    Use template
-                  </button>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      className="admin-button-secondary"
+                      onClick={() => startEdit({ ...empty(t.type), name: t.name, slug: slugify(t.name) })}
+                    >
+                      Use template
+                    </button>
+                    <button
+                      className="admin-button-secondary"
+                      onClick={() => setPreview({ name: t.name, description: "", config: empty(t.type).config })}
+                    >
+                      Preview
+                    </button>
+                  </div>
                 </article>
               );
             })}
@@ -761,6 +775,13 @@ export default function CampaignManager({
             <div className="mt-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">Homepage sections</h3>
+              </div>
+              <div className="flex flex-wrap gap-4 rounded-xl border border-slate-200 p-3">
+                <label className="text-sm"><input type="checkbox" checked={edit.config.showFeaturedProducts !== false} onChange={(e) => update("config.showFeaturedProducts", e.target.checked)} /> Featured products</label>
+                <label className="text-sm"><input type="checkbox" checked={edit.config.showNewArrivals !== false} onChange={(e) => update("config.showNewArrivals", e.target.checked)} /> New arrivals</label>
+                <label className="text-sm"><input type="checkbox" checked={edit.config.showCategories !== false} onChange={(e) => update("config.showCategories", e.target.checked)} /> Shop by category</label>
+              </div>
+              <div className="flex items-center justify-between">
                 <button
                   className="admin-button-secondary"
                   onClick={() =>

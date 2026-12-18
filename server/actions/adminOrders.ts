@@ -97,3 +97,13 @@ export async function updateOrderStatus(id: number, status: string) {
   await writeAuditLog("UPDATE_ORDER_STATUS", "order", id, `Order #${id}: ${current.status} → ${status}`, session.id);
   return order;
 }
+
+export async function deleteOrder(id: number) {
+  const session = await getAdminSession();
+  if (!session) throw new Error("Unauthorized");
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("Invalid order id");
+  const [order] = await db.delete(orders).where(eq(orders.id, id)).returning();
+  if (!order) throw new Error("Order not found");
+  await writeAuditLog("DELETE_ORDER", "order", id, `Deleted order #${id}`, session.id);
+  return order;
+}
