@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { updateOrderStatus } from "@/server/actions/adminOrders";
-import { ShoppingCart, ChevronDown } from "lucide-react";
+import { updateOrderStatus, deleteOrder } from "@/server/actions/adminOrders";
+import { ShoppingCart, ChevronDown, Trash2, Check, X, Loader2 } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
 
 type Order = {
@@ -64,6 +64,22 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+
+  const handleDelete = (id: number) => {
+    if (deleteId !== id) { setDeleteId(id); return; }
+    setError("");
+    startTransition(async () => {
+      try {
+        await deleteOrder(id);
+        setDeleteId(null);
+        router.refresh();
+      } catch (e) {
+        setError(getErrorMessage(e));
+        setDeleteId(null);
+      }
+    });
+  };
 
   const handleStatus = (id: number, status: string) => {
     setError("");
@@ -119,7 +135,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="admin-table">
+            <table className="admin-table admin-table-compact">
               <thead>
                 <tr>
                   <th>#</th>
@@ -133,6 +149,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                   <th>Shipping</th>
                   <th>Payment</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -210,6 +227,22 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                           <ChevronDown size={13} className="text-slate-400" />
                         </div>
                       </div>
+                    </td>
+                    <td>
+                      {deleteId === order.id ? (
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => handleDelete(order.id)} disabled={isPending} aria-label="Confirm delete order" className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50">
+                            {isPending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                          </button>
+                          <button onClick={() => setDeleteId(null)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100">
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setDeleteId(order.id)} aria-label="Delete order" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-500">
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

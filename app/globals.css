@@ -672,6 +672,16 @@ body {
     background: rgba(248, 250, 252, 0.9);
   }
 
+  .admin-table-compact {
+    min-width: 36rem;
+  }
+
+  .admin-table-compact th,
+  .admin-table-compact td {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
   .admin-badge {
     display: inline-flex;
     align-items: center;
