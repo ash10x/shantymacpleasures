@@ -18,6 +18,7 @@ export type OrderInput = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  customerAddress?: string;
   couponCode?: string;
   shippingOptionId?: number | null;
   cart: CartItem[];
@@ -111,6 +112,7 @@ export async function placeOrder(input: OrderInput) {
         customerName: input.customerName,
         customerEmail: input.customerEmail,
         customerPhone: phone,
+        customerAddress: input.customerAddress?.trim() || null,
         couponCode: appliedCoupon ?? null,
         discountAmount: idx === 0 ? discountAmount : 0,
         shippingOptionId: idx === 0 ? shipping.id : null,

@@ -25,6 +25,7 @@ export default function CheckoutPage() {
     name: "",
     email: "",
     phone: "",
+    address: "",
   });
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);
@@ -115,7 +116,7 @@ export default function CheckoutPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: form.name, customerEmail: form.email, customerPhone: form.phone,
-          couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, requestKey,
+          customerAddress: form.address || undefined, couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, requestKey,
           cart: cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color })),
         }),
       });
@@ -176,6 +177,7 @@ export default function CheckoutPage() {
           customerName: form.name,
           customerEmail: form.email,
           customerPhone: form.phone,
+          customerAddress: form.address || undefined,
           couponCode: couponCode || undefined,
           shippingOptionId: shippingOptionId ?? undefined,
           paymentMethod: "manual" as const,
@@ -248,6 +250,17 @@ export default function CheckoutPage() {
               value={form.phone}
               onChange={handleChange}
               className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none"
+            />
+            <label htmlFor="checkout-address" className="sr-only">Shipping address</label>
+            <textarea
+              id="checkout-address"
+              name="address"
+              placeholder="Shipping Address"
+              required
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              rows={3}
+              className="w-full px-4 py-3 rounded-lg border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-1 focus:ring-[var(--cp-primary)] outline-none resize-y"
             />
 
             {/* Shipping */}
