@@ -124,6 +124,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [categoryFilter, setCategoryFilter] = useState("");
   const [importMessage, setImportMessage] = useState("");
   const importInput = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const categoryOptions = useMemo(() => [...new Set([...categories, ...products.map((product) => product.category).filter(Boolean)])], [categories, products]);
 
@@ -206,6 +207,9 @@ export default function ProductsClient({ products, categories, categoryManagemen
     setEditing(p);
     setAdding(false);
     clearError();
+    window.setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
   };
 
   const closeForm = () => {
@@ -448,7 +452,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
 
       {/* Form Panel */}
       {(adding || editing) && (
-        <div className="admin-panel admin-panel-body">
+        <div ref={formRef} className="admin-panel admin-panel-body">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-800">{editing ? "Edit Product" : "New Product"}</h2>
             <button onClick={closeForm} disabled={isImageUploading} className="admin-button-ghost p-2 disabled:opacity-40"><X size={18} /></button>
