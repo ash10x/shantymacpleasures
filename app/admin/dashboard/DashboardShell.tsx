@@ -75,7 +75,7 @@ function DashboardSidebar({
     <aside className="flex h-full w-full flex-col border-r border-white/10 bg-slate-950 text-white">
       <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-6 py-6">
         <div className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-pink-500 to-purple-600 shadow-lg shadow-pink-500/20">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl shadow-lg" style={{ background: "linear-gradient(135deg, var(--cp-primary, #ec4899), var(--cp-accent, #7c3aed))", boxShadow: "0 10px 20px color-mix(in srgb, var(--cp-primary, #ec4899) 20%, transparent)" }}>
             <ShieldCheck size={16} className="text-white" />
           </div>
           <div>

@@ -180,7 +180,8 @@ export default function AdminLogin() {
                   setError("");
                   setSuccess("");
                 }}
-                className="font-medium text-pink-600 hover:underline"
+                className="font-medium hover:underline"
+                style={{ color: "var(--cp-primary, #ec4899)" }}
               >
                 Forgot password?
               </button>

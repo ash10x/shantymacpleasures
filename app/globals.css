@@ -434,8 +434,8 @@ body {
 
   .admin-shell {
     background:
-      radial-gradient(circle at top left, rgba(236, 72, 153, 0.12), transparent 30%),
-      radial-gradient(circle at top right, rgba(99, 102, 241, 0.12), transparent 26%),
+      radial-gradient(circle at top left, color-mix(in srgb, var(--cp-primary, #ec4899) 12%, transparent), transparent 30%),
+      radial-gradient(circle at top right, color-mix(in srgb, var(--cp-accent, #6366f1) 12%, transparent), transparent 26%),
       linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
   }
 
@@ -548,8 +548,8 @@ body {
   .admin-field:focus,
   .admin-select:focus,
   .admin-textarea:focus {
-    border-color: #f472b6;
-    box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.12);
+    border-color: var(--cp-primary, #f472b6);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cp-primary, #f472b6) 12%, transparent);
   }
 
   .admin-button-primary,
@@ -569,8 +569,8 @@ body {
 
   .admin-button-primary {
     color: white;
-    background: linear-gradient(135deg, #ec4899 0%, #7c3aed 100%);
-    box-shadow: 0 12px 24px rgba(236, 72, 153, 0.18);
+    background: linear-gradient(135deg, var(--cp-primary, #ec4899) 0%, var(--cp-accent, #7c3aed) 100%);
+    box-shadow: 0 12px 24px color-mix(in srgb, var(--cp-primary, #ec4899) 18%, transparent);
   }
 
   .admin-button-primary:hover {

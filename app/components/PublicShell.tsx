@@ -36,10 +36,17 @@ export default function PublicShell({
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
 
-  if (isAdmin) return <>{children}</>;
-
   const theme =
     campaign && Object.keys(campaign.theme).length > 0 ? campaign.theme : null;
+  if (isAdmin) {
+    return (
+      <div style={themeStyle(theme)} className="min-h-screen">
+        {campaign?.decorations && <CampaignDecor type={campaign.type} />}
+        {children}
+      </div>
+    );
+  }
+
   const showDecor = !!campaign && campaign.decorations;
 
   return (
