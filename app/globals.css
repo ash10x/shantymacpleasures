@@ -447,6 +447,14 @@ body {
     display: none;
   }
 
+  .scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
   .admin-page {
     width: 100%;
     max-width: 72rem;
