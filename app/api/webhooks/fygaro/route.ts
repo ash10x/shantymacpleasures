@@ -15,10 +15,10 @@ export async function POST(request: Request) {
     fygaroConfig();
     const raw = await request.text();
     if (raw.length > 64_000) return Response.json({ error: "Payload too large." }, { status: 413 });
-    const keyId = (process.env.FYGARO_WEBHOOK_KEY_ID ?? process.env.FYGARO_KEY_ID)?.trim();
+    const keyId = (process.env.FYGARO_WEBHOOK_KEY_ID ?? process.env.FYGARO_KEY_ID)?.trim().replace(/^['"]|['"]$/g, "");
     const signature = request.headers.get("fygaro-signature");
     const receivedKeyId = request.headers.get("fygaro-key-id");
-    const secret = process.env.FYGARO_WEBHOOK_SECRET?.trim() || process.env.FYGARO_SECRET_KEY?.trim();
+    const secret = (process.env.FYGARO_WEBHOOK_SECRET?.trim() || process.env.FYGARO_SECRET_KEY?.trim())?.replace(/^['"]|['"]$/g, "");
     if (!signature || !keyId || receivedKeyId !== keyId || !secret) return Response.json({ error: "Webhook authentication failed." }, { status: 401 });
     const validator = new FygaroWebhookValidator({ secrets: [secret], maxAge: 300 });
     if (!validator.verifySignature(signature, raw)) return Response.json({ error: "Invalid webhook signature." }, { status: 401 });

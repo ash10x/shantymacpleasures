@@ -1,13 +1,31 @@
 import { createHmac } from "node:crypto";
 
+function envValue(name: string): string | undefined {
+  const raw = process.env[name];
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith("\"") && trimmed.endsWith("\"")) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function envBool(name: string): boolean {
+  return envValue(name)?.toLowerCase() === "true";
+}
+
 export function fygaroConfig() {
-  const approved = process.env.FYGARO_MERCHANT_APPROVED === "true";
-  const enabled = process.env.FYGARO_ENABLED === "true";
-  const keyId = process.env.FYGARO_KEY_ID?.trim();
-  const secret = process.env.FYGARO_SECRET_KEY?.trim();
-  const buttonUrl = process.env.FYGARO_PAYMENT_BUTTON_URL?.trim();
-  const currency = (process.env.FYGARO_CURRENCY ?? "JMD").trim().toUpperCase();
-  const mode = (process.env.FYGARO_MODE ?? "sandbox").trim();
+  const approved = envBool("FYGARO_MERCHANT_APPROVED");
+  const enabled = envBool("FYGARO_ENABLED");
+  const keyId = envValue("FYGARO_KEY_ID");
+  const secret = envValue("FYGARO_SECRET_KEY");
+  const buttonUrl = envValue("FYGARO_PAYMENT_BUTTON_URL");
+  const currency = (envValue("FYGARO_CURRENCY") ?? "JMD").toUpperCase();
+  const rawMode = (envValue("FYGARO_MODE") ?? "sandbox").toLowerCase();
+  const mode = rawMode === "production" || rawMode === "prod" ? "live" : rawMode;
 
   if (!approved || !enabled) throw new Error("Fygaro is disabled until the merchant, adult wellness catalog, customer markets, and payment configuration receive written approval.");
   if (!keyId || !secret || !buttonUrl) throw new Error("Fygaro credentials and payment button URL are required.");

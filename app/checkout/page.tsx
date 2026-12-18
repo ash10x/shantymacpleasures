@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCart } from "../context/cartContext";
 import { placeOrder, validateCoupon } from "@/server/actions/addOrder";
 import { motion } from "framer-motion";
-import { Loader2, Tag, Check, AlertCircle } from "lucide-react";
+import { Loader2, Tag, Check, AlertCircle, CreditCard } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
 import CatalogImage from "../components/CatalogImage";
 
@@ -60,7 +60,11 @@ export default function CheckoutPage() {
   useEffect(() => {
     void fetch("/api/fygaro/config", { cache: "no-store" })
       .then((response) => response.json())
-      .then((result: { enabled?: boolean }) => setFygaroEnabled(result.enabled === true))
+      .then((result: { enabled?: boolean }) => {
+        const enabled = result.enabled === true;
+        setFygaroEnabled(enabled);
+        if (enabled) setPaymentMethod("fygaro");
+      })
       .catch(() => setFygaroEnabled(false));
   }, []);
 
@@ -339,9 +343,9 @@ export default function CheckoutPage() {
               <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--cp-text)]/50">Payment method</legend>
               <label className={`flex items-start gap-3 rounded-xl border p-4 transition ${fygaroEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${paymentMethod === "fygaro" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
                 <input type="radio" name="paymentMethod" value="fygaro" disabled={!fygaroEnabled} checked={paymentMethod === "fygaro"} onChange={() => setPaymentMethod("fygaro")} className="mt-1 shrink-0" />
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm font-semibold">Fygaro secure checkout</span>
-                  <span className="text-sm text-[var(--cp-text)]/60">{fygaroEnabled ? "Continue to hosted payment" : "Unavailable pending merchant approval"}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex items-center gap-2 text-sm font-semibold"><CreditCard size={16} className="shrink-0" /> Debit / Credit Card (Fygaro)</span>
+                  <span className="text-sm text-[var(--cp-text)]/60">{fygaroEnabled ? "Pay securely with your debit or credit card" : "Unavailable pending merchant approval"}</span>
                 </span>
               </label>
               <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${paymentMethod === "manual" ? "border-[var(--cp-primary)] bg-[var(--cp-surface)]" : "border-[var(--cp-border)]/10 bg-[var(--cp-card)]/60"}`}>
@@ -375,7 +379,7 @@ export default function CheckoutPage() {
             </motion.button>}
             {paymentMethod === "fygaro" && <div className="space-y-2">
               <motion.button type="button" onClick={handleFygaroCheckout} disabled={!fygaroEnabled || fygaroPending || cart.length === 0} whileTap={{ scale: 0.97 }} className="w-full rounded-lg bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-4 py-3 text-white shadow-md disabled:opacity-60">
-                {fygaroPending ? "Preparing secure checkout…" : "Continue to Fygaro"}
+                {fygaroPending ? "Preparing secure checkout…" : "Pay with card"}
               </motion.button>
               <p className="text-xs text-center text-[var(--cp-text)]/50">Payment is completed on Fygaro’s secure hosted checkout. The order is confirmed after its signed payment notification is verified.</p>
             </div>}
