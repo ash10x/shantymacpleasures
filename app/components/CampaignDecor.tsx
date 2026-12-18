@@ -168,7 +168,7 @@ const softWhite = "color-mix(in srgb, var(--cp-secondary) 35%, #fff)";
 const palettes: Record<string, Layer[]> = {
   christmas: [
     { glyph: "snowflake", anim: "fall", count: 90, colors: [snowColor, softWhite], size: [5, 12], opacity: [0.25, 0.55], drift: 20 },
-    { glyph: "confetti", anim: "fall", count: 40, colors: ["var(--cp-primary)", "var(--cp-secondary)", "var(--cp-accent)", "#ffffff"], size: [5, 11], opacity: [0.45, 0.8], drift: 16 },
+    { glyph: "confetti", anim: "fall", count: 40, colors: ["#ef4444", "#22c55e", "#facc15"], size: [5, 11], opacity: [0.45, 0.8], drift: 16 },
     { glyph: "gift", anim: "float", count: 5, colors: ["var(--cp-primary)", "var(--cp-accent)"], size: [14, 22], opacity: [0.4, 0.7] },
     { glyph: "bow", anim: "float", count: 4, colors: ["var(--cp-secondary)", "var(--cp-primary)"], size: [12, 20], opacity: [0.4, 0.7] },
     { glyph: "pine", anim: "float", count: 5, colors: ["var(--cp-accent)"], size: [16, 26], opacity: [0.35, 0.65] },
@@ -240,9 +240,8 @@ export default function CampaignDecor({ type }: { type: string }) {
   const items = layers.flatMap((layer, layerIndex) =>
     Array.from({ length: layer.count }, (_, i) => {
       const slot = index++;
-      const [topMin, topMax] = positions[slot % positions.length];
       const x = Math.round(rand() * 100);
-      const y = Math.round(topMin + rand() * (topMax - topMin));
+      const y = Math.round(rand() * 100);
       const size = Math.round(layer.size[0] + rand() * (layer.size[1] - layer.size[0]));
       const opacity = Number((layer.opacity[0] + rand() * (layer.opacity[1] - layer.opacity[0])).toFixed(2));
       const duration = layer.anim === "fall" ? 12 + rand() * 16 : 5 + rand() * 7;
