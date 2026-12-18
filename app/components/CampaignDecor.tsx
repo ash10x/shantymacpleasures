@@ -227,6 +227,19 @@ function random(seed: number) {
   };
 }
 
+const figureGlyphs: Record<string, Glyph> = {
+  christmas: "gift",
+  valentines: "heart",
+  easter: "egg",
+  "mothers-day": "flower",
+  "fathers-day": "star",
+  summer: "sun",
+  "black-friday": "tag",
+  "cyber-monday": "diamond",
+  "new-year": "firework",
+  custom: "sparkle",
+};
+
 export default function CampaignDecor({ type }: { type: string }) {
   const layers = palettes[type] || palettes.custom;
   const rand = random(type.length * 7919 + 17);
@@ -269,10 +282,17 @@ export default function CampaignDecor({ type }: { type: string }) {
     }),
   );
 
+  const figure = figureGlyphs[type] || figureGlyphs.custom;
+
   return (
     <div className="campaign-decor" data-decor-type={type} aria-hidden="true">
       {type === "cyber-monday" && <div className="campaign-decor-grid" aria-hidden="true" />}
       {items}
+      <div className="campaign-figure" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+          {glyphs[figure]}
+        </svg>
+      </div>
     </div>
   );
 }
