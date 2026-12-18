@@ -156,6 +156,16 @@ export const cookieBanner = pgTable("cookie_banner", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const whatsappContact = pgTable("whatsapp_contact", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  enabled: boolean().notNull().default(true),
+  phoneNumber: varchar("phone_number", { length: 40 }).notNull().default(""),
+  message: text().notNull().default("Hi, I would like to know more about your products."),
+  label: varchar({ length: 80 }).notNull().default("Chat with us on WhatsApp"),
+  position: varchar({ length: 20 }).notNull().default("bottom-right"), // "bottom-right" | "bottom-left"
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   username: varchar({ length: 100 }).notNull().unique(),

@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import PublicShell from "./components/PublicShell";
 import { getActiveCampaignVisuals } from "@/server/lib/activeCampaign";
 import { getCookieBannerSettings } from "@/server/lib/cookieBanner";
+import { getWhatsAppContactSettings } from "@/server/lib/whatsappContact";
 import { CartProvider } from "./context/cartContext";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default async function RootLayout({
 }>) {
   const campaign = await getActiveCampaignVisuals();
   const cookieBanner = await getCookieBannerSettings();
+  const whatsAppContact = await getWhatsAppContactSettings();
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
@@ -55,7 +57,7 @@ export default async function RootLayout({
           }}
         />
         <CartProvider>
-          <PublicShell campaign={campaign} cookieBanner={cookieBanner}>{children}</PublicShell>
+          <PublicShell campaign={campaign} cookieBanner={cookieBanner} whatsAppContact={whatsAppContact}>{children}</PublicShell>
         </CartProvider>
       </body>
     </html>

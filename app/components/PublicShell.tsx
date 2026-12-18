@@ -6,8 +6,10 @@ import Navbar from "./navigation";
 import Footer from "./footer";
 import CampaignDecor from "./CampaignDecor";
 import CookieBanner from "./CookieBanner";
+import WhatsAppButton from "./WhatsAppButton";
 import type { CampaignTheme, CampaignVisuals } from "@/server/lib/activeCampaign";
 import type { CookieBannerSettings } from "@/server/lib/cookieBanner";
+import type { WhatsAppContactSettings } from "@/server/lib/whatsappContact";
 
 function themeStyle(theme: CampaignTheme | null): CSSProperties | undefined {
   if (!theme) return undefined;
@@ -24,10 +26,12 @@ export default function PublicShell({
   children,
   campaign = null,
   cookieBanner = null,
+  whatsAppContact = null,
 }: {
   children: React.ReactNode;
   campaign?: CampaignVisuals | null;
   cookieBanner?: CookieBannerSettings | null;
+  whatsAppContact?: WhatsAppContactSettings | null;
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
@@ -49,6 +53,7 @@ export default function PublicShell({
       {children}
       <Footer />
       <CookieBanner settings={cookieBanner ?? null} />
+      <WhatsAppButton settings={whatsAppContact ?? null} />
     </div>
   );
 }

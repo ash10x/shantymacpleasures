@@ -199,6 +199,20 @@ async function main() {
     SELECT true, 'We use cookies to keep your cart and improve your experience. You can accept or decline non-essential cookies.', 'Accept', 'Decline', 'Privacy Policy', '/privacy', 'bottom', true
     WHERE NOT EXISTS (SELECT 1 FROM cookie_banner)`;
 
+  // 0015 – manageable WhatsApp contact button.
+  await sql`CREATE TABLE IF NOT EXISTS "whatsapp_contact" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "enabled" boolean NOT NULL DEFAULT true,
+    "phone_number" varchar(40) NOT NULL DEFAULT '',
+    "message" text NOT NULL DEFAULT 'Hi, I would like to know more about your products.',
+    "label" varchar(80) NOT NULL DEFAULT 'Chat with us on WhatsApp',
+    "position" varchar(20) NOT NULL DEFAULT 'bottom-right',
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`INSERT INTO whatsapp_contact (enabled, phone_number, message, label, position)
+    SELECT true, '', 'Hi, I would like to know more about your products.', 'Chat with us on WhatsApp', 'bottom-right'
+    WHERE NOT EXISTS (SELECT 1 FROM whatsapp_contact)`;
+
   console.log("All migrations applied.");
 }
 

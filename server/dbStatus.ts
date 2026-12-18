@@ -22,6 +22,7 @@ const requiredColumns: Record<string, string[]> = {
   logs: ["id", "action", "entity", "entity_id", "details", "performed_by", "created_at"],
   cookie_banner: ["id", "enabled", "message", "accept_label", "decline_label", "privacy_label", "privacy_url", "position", "show_decline", "updated_at"],
   faqs: ["id", "question", "answer", "display_order", "active", "created_at", "updated_at"],
+  whatsapp_contact: ["id", "enabled", "phone_number", "message", "label", "position", "updated_at"],
 };
 
 async function main() {
@@ -33,7 +34,7 @@ async function main() {
     SELECT table_name, column_name
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name IN ('products', 'orders', 'messages', 'newsletter_subscribers', 'gallery_media', 'product_categories', 'coupons', 'users', 'password_reset_tokens', 'logs', 'cookie_banner', 'faqs')
+      AND table_name IN ('products', 'orders', 'messages', 'newsletter_subscribers', 'gallery_media', 'product_categories', 'coupons', 'users', 'password_reset_tokens', 'logs', 'cookie_banner', 'faqs', 'whatsapp_contact')
   ` as Array<{ table_name: string; column_name: string }>;
   const actual = new Map<string, Set<string>>();
   for (const row of rows) {
