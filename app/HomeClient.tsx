@@ -49,8 +49,8 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
       <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-[var(--cp-bg)]/0 via-[var(--cp-bg)]/75 to-[var(--cp-bg)]" />
       <motion.div {...(reduceMotion ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8 } })} className="relative z-10 mx-auto max-w-4xl pb-10">
         <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: theme.secondary }}>A seasonal edit</p>
-        <h1 className="text-4xl font-bold leading-tight sm:text-6xl" style={{ color: theme.text || "#241A1C" }}>{campaignConfig.hero.heading || campaign.name}</h1>
-        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/90">{campaignConfig.hero.description || campaignConfig.hero.tagline || "Discover something made for sharing."}</p>
+        <h1 className="text-4xl font-bold leading-tight text-white sm:text-6xl" style={{ textShadow: "0 2px 10px rgba(0,0,0,0.65)" }}>{campaignConfig.hero.heading || campaign.name}</h1>
+        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/95" style={{ textShadow: "0 1px 6px rgba(0,0,0,0.6)" }}>{campaignConfig.hero.description || campaignConfig.hero.tagline || "Discover something made for sharing."}</p>
         <Link href={campaignConfig.hero.href || "/shop"} className="mt-8 inline-flex min-h-12 items-center rounded-full px-8 font-semibold" style={{ backgroundColor: theme.secondary || "#D6B477", color: theme.text || "#241A1C" }}>{campaignConfig.hero.cta || "Explore the collection"}</Link>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-white/95">
           <span className="inline-flex items-center gap-1.5"><LockKeyhole size={12} aria-hidden="true" className="text-amber-300" />Discreet Shipping</span>
