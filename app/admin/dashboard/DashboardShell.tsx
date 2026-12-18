@@ -167,10 +167,6 @@ export default function DashboardShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [sidebarOpen]);
 
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
-
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin");

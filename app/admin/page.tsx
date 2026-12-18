@@ -25,7 +25,6 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const [remember, setRemember] = useState(false); // kept for UI checkbox only
   const [forgotMode, setForgotMode] = useState(false);
 
   /* ================= AUTO AUTH CHECK ================= */
@@ -173,16 +172,7 @@ export default function AdminLogin() {
             </div>
 
             {/* OPTIONS */}
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={() => setRemember(!remember)}
-                />
-                Remember me
-              </label>
-
+            <div className="flex items-center justify-end text-sm">
               <button
                 type="button"
                 onClick={() => {

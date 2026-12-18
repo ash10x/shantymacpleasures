@@ -227,12 +227,6 @@ function random(seed: number) {
   };
 }
 
-const positions = [
-  [84, 78], [94, 22], [76, 92], [88, 55], [70, 14], [96, 68], [80, 34], [92, 86],
-  [74, 48], [86, 8], [68, 66], [90, 42], [98, 90], [72, 28], [82, 60], [78, 76],
-  [64, 18], [93, 10], [77, 52], [89, 72], [97, 34], [69, 84], [85, 44], [75, 6],
-];
-
 export default function CampaignDecor({ type }: { type: string }) {
   const layers = palettes[type] || palettes.custom;
   const rand = random(type.length * 7919 + 17);

@@ -19,7 +19,7 @@ export default function SettingsPage() {
     setError(""); setSuccess("");
 
     if (form.next !== form.confirm) { setError("New passwords do not match."); return; }
-    if (form.next.length < 8) { setError("Password must be at least 8 characters."); return; }
+    if (form.next.length < 12) { setError("Password must be at least 12 characters."); return; }
 
     startTransition(async () => {
       try {

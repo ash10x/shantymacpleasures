@@ -116,6 +116,9 @@ export async function updateProductCategory(currentName: string, input: ProductC
   const [updated] = await db.update(productCategories).set({ ...values, updatedAt: new Date() })
     .where(eq(productCategories.name, currentName)).returning();
   if (!updated) throw new Error("Category not found.");
+  if (values.name !== currentName) {
+    await db.update(products).set({ category: values.name }).where(eq(products.category, currentName));
+  }
   await writeAuditLog("UPDATE_PRODUCT_CATEGORY", "product_category", undefined, `Updated category "${currentName}" to "${updated.name}"`, session.id);
   return updated;
 }
