@@ -13,7 +13,11 @@ type Glyph =
   | "diamond"
   | "tag"
   | "bulb"
-  | "gift";
+  | "gift"
+  | "ornament"
+  | "confetti"
+  | "bow"
+  | "pine";
 
 type Layer = {
   glyph: Glyph;
@@ -131,6 +135,31 @@ const glyphs: Record<Glyph, ReactNode> = {
       />
     </>
   ),
+  ornament: (
+    <>
+      <circle cx="12" cy="13" r="8.5" fill="currentColor" />
+      <circle cx="12" cy="13" r="6" fill="rgba(255,255,255,.18)" />
+      <rect x="10.5" y="2.5" width="3" height="3" rx="1" fill="currentColor" />
+      <path d="M12 5.5v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M8 11c1.5-1.5 4.5-1.5 8 0" stroke="rgba(255,255,255,.55)" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  confetti: (
+    <rect x="4" y="9" width="16" height="6" rx="1.5" fill="currentColor" />
+  ),
+  bow: (
+    <>
+      <path fill="currentColor" d="M12 12c-4-4-8-2-8 2s4 6 8 2c4 4 8 2 8-2s-4-6-8-2z" />
+      <rect x="10.5" y="10.5" width="3" height="3" rx="1" fill="rgba(255,255,255,.8)" />
+      <path d="M12 12v6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  ),
+  pine: (
+    <>
+      <path fill="currentColor" d="M12 2l-7 9h4l-5 8h16l-5-8h4z" />
+      <rect x="10.5" y="19" width="3" height="3" rx="1" fill="currentColor" />
+    </>
+  ),
 };
 
 const snowColor = "color-mix(in srgb, var(--cp-primary) 25%, #fff)";
@@ -138,10 +167,13 @@ const softWhite = "color-mix(in srgb, var(--cp-secondary) 35%, #fff)";
 
 const palettes: Record<string, Layer[]> = {
   christmas: [
-    { glyph: "snowflake", anim: "fall", count: 20, colors: [snowColor, softWhite], size: [10, 24], opacity: [0.5, 0.85], drift: 26 },
-    { glyph: "sparkle", anim: "twinkle", count: 9, colors: ["var(--cp-secondary)"], size: [10, 20], opacity: [0.35, 0.65] },
-    { glyph: "bulb", anim: "twinkle", count: 6, colors: ["var(--cp-primary)", "var(--cp-secondary)", "var(--cp-accent)"], size: [12, 20], opacity: [0.35, 0.6] },
-    { glyph: "star", anim: "twinkle", count: 6, colors: ["var(--cp-secondary)"], size: [10, 18], opacity: [0.25, 0.45] },
+    { glyph: "snowflake", anim: "fall", count: 90, colors: [snowColor, softWhite], size: [5, 12], opacity: [0.25, 0.55], drift: 20 },
+    { glyph: "confetti", anim: "fall", count: 40, colors: ["var(--cp-primary)", "var(--cp-secondary)", "var(--cp-accent)", "#ffffff"], size: [5, 11], opacity: [0.45, 0.8], drift: 16 },
+    { glyph: "gift", anim: "float", count: 5, colors: ["var(--cp-primary)", "var(--cp-accent)"], size: [14, 22], opacity: [0.4, 0.7] },
+    { glyph: "bow", anim: "float", count: 4, colors: ["var(--cp-secondary)", "var(--cp-primary)"], size: [12, 20], opacity: [0.4, 0.7] },
+    { glyph: "pine", anim: "float", count: 5, colors: ["var(--cp-accent)"], size: [16, 26], opacity: [0.35, 0.65] },
+    { glyph: "star", anim: "twinkle", count: 7, colors: ["var(--cp-secondary)"], size: [8, 14], opacity: [0.3, 0.55] },
+    { glyph: "sparkle", anim: "twinkle", count: 9, colors: ["var(--cp-secondary)", "var(--cp-primary)"], size: [8, 14], opacity: [0.35, 0.6] },
   ],
   valentines: [
     { glyph: "heart", anim: "float", count: 16, colors: ["var(--cp-primary)", "var(--cp-secondary)", "var(--cp-accent)"], size: [14, 34], opacity: [0.2, 0.42] },

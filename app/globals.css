@@ -71,7 +71,7 @@ body {
 .campaign-decor {
   position: fixed;
   inset: 0;
-  z-index: 15;
+  z-index: 5;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
@@ -120,6 +120,11 @@ body {
   left: var(--x, 0%);
   animation: decor-twinkle var(--dur, 5s) ease-in-out var(--delay, 0s) infinite alternate;
   will-change: transform, opacity;
+}
+
+/* Make the Christmas campaign glyphs read as bold, festive shapes. */
+.campaign-decor[data-decor-type="christmas"] .campaign-decor-item svg * {
+  stroke-width: 1.2;
 }
 
 .campaign-decor-grid {
