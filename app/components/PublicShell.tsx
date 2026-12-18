@@ -5,7 +5,9 @@ import type { CSSProperties } from "react";
 import Navbar from "./navigation";
 import Footer from "./footer";
 import CampaignDecor from "./CampaignDecor";
+import CookieBanner from "./CookieBanner";
 import type { CampaignTheme, CampaignVisuals } from "@/server/lib/activeCampaign";
+import type { CookieBannerSettings } from "@/server/lib/cookieBanner";
 
 function themeStyle(theme: CampaignTheme | null): CSSProperties | undefined {
   if (!theme) return undefined;
@@ -21,9 +23,11 @@ function themeStyle(theme: CampaignTheme | null): CSSProperties | undefined {
 export default function PublicShell({
   children,
   campaign = null,
+  cookieBanner = null,
 }: {
   children: React.ReactNode;
   campaign?: CampaignVisuals | null;
+  cookieBanner?: CookieBannerSettings | null;
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
@@ -44,6 +48,7 @@ export default function PublicShell({
       <Navbar />
       {children}
       <Footer />
+      <CookieBanner settings={cookieBanner ?? null} />
     </div>
   );
 }

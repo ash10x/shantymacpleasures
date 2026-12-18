@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import PublicShell from "./components/PublicShell";
 import { getActiveCampaignVisuals } from "@/server/lib/activeCampaign";
+import { getCookieBannerSettings } from "@/server/lib/cookieBanner";
 import { CartProvider } from "./context/cartContext";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const campaign = await getActiveCampaignVisuals();
+  const cookieBanner = await getCookieBannerSettings();
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
@@ -53,7 +55,7 @@ export default async function RootLayout({
           }}
         />
         <CartProvider>
-          <PublicShell campaign={campaign}>{children}</PublicShell>
+          <PublicShell campaign={campaign} cookieBanner={cookieBanner}>{children}</PublicShell>
         </CartProvider>
       </body>
     </html>

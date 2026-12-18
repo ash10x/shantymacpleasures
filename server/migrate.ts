@@ -169,6 +169,23 @@ async function main() {
   // 0012 – customer phone number for checkout contact.
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_phone varchar(30)`;
 
+  // 0013 – manageable cookie banner settings.
+  await sql`CREATE TABLE IF NOT EXISTS "cookie_banner" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "enabled" boolean NOT NULL DEFAULT true,
+    "message" text NOT NULL DEFAULT 'We use cookies to keep your cart and improve your experience. You can accept or decline non-essential cookies.',
+    "accept_label" varchar(40) NOT NULL DEFAULT 'Accept',
+    "decline_label" varchar(40) NOT NULL DEFAULT 'Decline',
+    "privacy_label" varchar(80) NOT NULL DEFAULT 'Privacy Policy',
+    "privacy_url" varchar(255) NOT NULL DEFAULT '/privacy',
+    "position" varchar(10) NOT NULL DEFAULT 'bottom',
+    "show_decline" boolean NOT NULL DEFAULT true,
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`INSERT INTO cookie_banner (enabled, message, accept_label, decline_label, privacy_label, privacy_url, position, show_decline)
+    SELECT true, 'We use cookies to keep your cart and improve your experience. You can accept or decline non-essential cookies.', 'Accept', 'Decline', 'Privacy Policy', '/privacy', 'bottom', true
+    WHERE NOT EXISTS (SELECT 1 FROM cookie_banner)`;
+
   console.log("All migrations applied.");
 }
 

@@ -22,6 +22,7 @@ import {
   Shapes,
   Megaphone,
   Truck,
+  Cookie,
 } from "lucide-react";
 import type { SessionPayload } from "@/server/lib/auth";
 
@@ -42,6 +43,7 @@ const navItems = [
   { href: "/admin/dashboard/users", label: "Users", icon: Users, superAdminOnly: true },
   { href: "/admin/dashboard/activity", label: "Activity", icon: Activity },
   { href: "/admin/dashboard/settings", label: "Settings", icon: Settings },
+  { href: "/admin/dashboard/cookies", label: "Cookie Banner", icon: Cookie },
 ];
 
 type DashboardSidebarProps = {

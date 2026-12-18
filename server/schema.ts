@@ -132,6 +132,19 @@ export const shippingOptions = pgTable("shipping_options", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const cookieBanner = pgTable("cookie_banner", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  enabled: boolean().notNull().default(true),
+  message: text().notNull().default("We use cookies to keep your cart and improve your experience. You can accept or decline non-essential cookies."),
+  acceptLabel: varchar("accept_label", { length: 40 }).notNull().default("Accept"),
+  declineLabel: varchar("decline_label", { length: 40 }).notNull().default("Decline"),
+  privacyLabel: varchar("privacy_label", { length: 80 }).notNull().default("Privacy Policy"),
+  privacyUrl: varchar("privacy_url", { length: 255 }).notNull().default("/privacy"),
+  position: varchar({ length: 10 }).notNull().default("bottom"), // "top" | "bottom"
+  showDecline: boolean("show_decline").notNull().default(true),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   username: varchar({ length: 100 }).notNull().unique(),
