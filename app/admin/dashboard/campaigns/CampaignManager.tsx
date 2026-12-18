@@ -592,7 +592,7 @@ export default function CampaignManager({
                       className="flex min-h-48 items-center justify-center bg-cover bg-center p-6 text-center text-white"
                       style={{
                         backgroundColor: theme.accent || "#193D32",
-                        backgroundImage: hero.image ? `linear-gradient(#0006,#0006),url('${hero.image}')` : undefined,
+                        backgroundImage: `linear-gradient(#0006,#0006),url('${hero.image || "/images/bg1.jpg"}')`,
                       }}
                     >
                       <div>
@@ -883,7 +883,7 @@ export default function CampaignManager({
               <div
                 className="grid min-h-72 place-items-center bg-cover bg-center p-8 text-center text-white"
                 style={{
-                  backgroundImage: preview.config.hero.image ? `linear-gradient(#0006,#0006),url('${preview.config.hero.image}')` : undefined,
+                  backgroundImage: `linear-gradient(#0006,#0006),url('${preview.config.hero.image || "/images/bg1.jpg"}')`,
                   backgroundColor: preview.config?.theme?.accent || "#193d32",
                 }}
               >
