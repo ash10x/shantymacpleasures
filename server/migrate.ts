@@ -169,7 +169,18 @@ async function main() {
   // 0012 – customer phone number for checkout contact.
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_phone varchar(30)`;
 
-  // 0013 – manageable cookie banner settings.
+  // 0013 – manageable FAQ entries.
+  await sql`CREATE TABLE IF NOT EXISTS "faqs" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "question" varchar(255) NOT NULL,
+    "answer" text NOT NULL,
+    "display_order" integer NOT NULL DEFAULT 0,
+    "active" boolean NOT NULL DEFAULT true,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+
+  // 0014 – manageable cookie banner settings.
   await sql`CREATE TABLE IF NOT EXISTS "cookie_banner" (
     "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     "enabled" boolean NOT NULL DEFAULT true,

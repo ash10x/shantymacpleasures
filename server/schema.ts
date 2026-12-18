@@ -132,6 +132,16 @@ export const shippingOptions = pgTable("shipping_options", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const faqs = pgTable("faqs", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  question: varchar({ length: 255 }).notNull(),
+  answer: text().notNull(),
+  displayOrder: integer("display_order").notNull().default(0),
+  active: boolean().notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const cookieBanner = pgTable("cookie_banner", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   enabled: boolean().notNull().default(true),
