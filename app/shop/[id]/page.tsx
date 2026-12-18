@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import CatalogImage from "@/app/components/CatalogImage";
 import { getProductById } from "../../../server/actions/getProducts";
+import ProductGallery from "./ProductGallery";
 import AddToCartButton from "./AddToCartButton";
 import ProductPrice from "./ProductPrice";
 import type { Metadata } from "next";
@@ -12,7 +12,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!Number.isSafeInteger(productId) || productId < 1) return { title: "Product not found", robots: { index: false, follow: false } };
   const product = await getProductById(productId);
   if (!product) return { title: "Product not found" };
-  return { title: product.name, description: product.description, alternates: { canonical: `/shop/${product.id}` }, openGraph: { title: product.name, description: product.description, images: [product.image], type: "website" } };
+  const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : [product.image];
+  return { title: product.name, description: product.description, alternates: { canonical: `/shop/${product.id}` }, openGraph: { title: product.name, description: product.description, images, type: "website" } };
 }
 
 export default async function ProductPage({
@@ -26,6 +27,8 @@ export default async function ProductPage({
   const product = await getProductById(productId);
 
   if (!product) notFound();
+
+  const galleryImages = Array.isArray(product.images) && product.images.length > 0 ? product.images : [product.image];
 
   const productSchema = {
     "@context": "https://schema.org",
@@ -72,17 +75,9 @@ export default async function ProductPage({
       <div className="pointer-events-none absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-[var(--cp-accent)]/20 blur-[80px] sm:-right-32 sm:h-112 sm:w-md sm:blur-[120px]" />
 
       <div className="relative grid grid-cols-1 gap-0 overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/90 shadow-xl backdrop-blur sm:rounded-3xl md:grid-cols-2">
-        {/* Product image */}
-        <div className="flex items-center justify-center bg-[var(--cp-surface)] p-4 sm:p-8 md:p-10">
-          <div className="relative aspect-square w-full max-w-[280px] sm:max-w-sm">
-            <CatalogImage
-              src={product.image}
-              alt={product.imageAlt?.trim() || product.name}
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-contain"
-            />
-          </div>
+        {/* Product image gallery */}
+        <div className="bg-[var(--cp-surface)] p-4 sm:p-8 md:p-10">
+          <ProductGallery images={galleryImages} alt={product.imageAlt?.trim() || product.name} />
         </div>
 
         {/* Product details */}

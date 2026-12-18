@@ -8,15 +8,15 @@ import { writeAuditLog } from "../lib/audit";
 import { deleteManagedProductImage, getManagedProductImagePublicId } from "../lib/cloudinary";
 
 const DB_INTEGER_MAX = 2_147_483_647;
-const EDITABLE_PRODUCT_FIELDS = ["name", "price", "quantity", "description", "image", "imageAlt", "category", "colors", "featured", "bestseller"] as const;
+const EDITABLE_PRODUCT_FIELDS = ["name", "price", "quantity", "description", "image", "imageAlt", "images", "category", "colors", "featured", "bestseller"] as const;
 
 /** Clean up replaced/deleted assets only after no product row references them. */
 async function deleteImageIfUnused(imageUrl: string, productId: number, adminId: number) {
   const publicId = getManagedProductImagePublicId(imageUrl);
   if (!publicId) return;
   try {
-    const references = await db.select({ image: products.image }).from(products);
-    if (references.some((reference) => getManagedProductImagePublicId(reference.image) === publicId)) return;
+    const references = await db.select({ image: products.image, images: products.images }).from(products);
+    if (references.some((reference) => getManagedProductImagePublicId(reference.image) === publicId || (reference.images ?? []).some((imageUrl) => getManagedProductImagePublicId(imageUrl) === publicId))) return;
     await deleteManagedProductImage(publicId);
   } catch (error) {
     const details = error instanceof Error ? error.message : "Unknown Cloudinary error";
@@ -56,6 +56,21 @@ function validateProduct(input: Partial<ProductInput>, partial = false) {
     }
   }
   if (input.colors !== undefined && (!Array.isArray(input.colors) || input.colors.length > 20 || input.colors.some((color) => typeof color !== "string" || !color.trim() || color.trim().length > 80) || new Set(input.colors.map((color) => color.trim().toLocaleLowerCase())).size !== input.colors.length)) throw new Error("Colors must be a list of up to 20 unique names, each 1–80 characters");
+  if (input.images !== undefined) {
+    if (!Array.isArray(input.images) || input.images.length > 12) throw new Error("Images must be a list of up to 12 image URLs");
+    for (const imageUrl of input.images) {
+      if (typeof imageUrl !== "string" || imageUrl !== imageUrl.trim() || imageUrl.length > 2048) throw new Error("Image must be a valid HTTPS URL or a local product asset path");
+      if (!/^\/products\/[a-z0-9._-]+\.(?:jpe?g|png|webp|avif)$/i.test(imageUrl)) {
+        try {
+          const parsed = new URL(imageUrl);
+          if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) throw new Error();
+        } catch {
+          throw new Error("Image must be a valid HTTPS URL or a local product asset path");
+        }
+      }
+    }
+    if (new Set(input.images.map((url) => url.trim())).size !== input.images.length) throw new Error("Images must be unique");
+  }
   for (const key of ["featured", "bestseller"] as const) {
     if (input[key] !== undefined && typeof input[key] !== "boolean") throw new Error(`${key} must be true or false`);
   }
@@ -68,6 +83,7 @@ export type ProductInput = {
   description: string;
   image: string;
   imageAlt: string;
+  images: string[];
   category: string;
   colors: string[];
   featured: boolean;
@@ -83,7 +99,7 @@ export async function createProduct(input: ProductInput) {
   const productInput = editable as ProductInput;
   validateProduct(productInput);
 
-  const [product] = await db.insert(products).values({ ...productInput, name: productInput.name.trim(), category: productInput.category.trim(), image: productInput.image.trim(), colors: productInput.colors.map((color) => color.trim()) }).returning();
+  const [product] = await db.insert(products).values({ ...productInput, name: productInput.name.trim(), category: productInput.category.trim(), image: productInput.image.trim(), colors: productInput.colors.map((color) => color.trim()), images: productInput.images.map((imageUrl) => imageUrl.trim()) }).returning();
   await writeAuditLog("CREATE_PRODUCT", "product", product.id, `Created "${product.name}"`, session.id);
   return product;
 }
@@ -106,7 +122,7 @@ export async function importProducts(rows: Array<{ id?: number; product: Product
   let created = 0;
   let updated = 0;
   for (const row of rows) {
-    const productInput = { ...row.product, name: row.product.name.trim(), category: row.product.category.trim(), image: row.product.image.trim(), colors: row.product.colors.map((color) => color.trim()) };
+    const productInput = { ...row.product, name: row.product.name.trim(), category: row.product.category.trim(), image: row.product.image.trim(), colors: row.product.colors.map((color) => color.trim()), images: (row.product.images ?? []).map((imageUrl) => imageUrl.trim()) };
     const [existing] = row.id === undefined
       ? []
       : await db.select({ id: products.id, image: products.image }).from(products).where(eq(products.id, row.id)).limit(1);
@@ -136,7 +152,7 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
 
   const [before] = await db.select().from(products).where(eq(products.id, id)).limit(1);
   if (!before) throw new Error("Product not found");
-  const [product] = await db.update(products).set({ ...input, ...(input.name !== undefined ? { name: input.name.trim() } : {}), ...(input.category !== undefined ? { category: input.category.trim() } : {}), ...(input.image !== undefined ? { image: input.image.trim() } : {}), ...(input.colors !== undefined ? { colors: input.colors.map((color) => color.trim()) } : {}) }).where(eq(products.id, id)).returning();
+  const [product] = await db.update(products).set({ ...input, ...(input.name !== undefined ? { name: input.name.trim() } : {}), ...(input.category !== undefined ? { category: input.category.trim() } : {}), ...(input.image !== undefined ? { image: input.image.trim() } : {}), ...(input.colors !== undefined ? { colors: input.colors.map((color) => color.trim()) } : {}), ...(input.images !== undefined ? { images: input.images.map((imageUrl) => imageUrl.trim()) } : {}) }).where(eq(products.id, id)).returning();
   if (!product) throw new Error("Product not found");
   const changes: string[] = [];
   if (input.price !== undefined && input.price !== before.price) changes.push(`price JMD ${before.price} → ${input.price}`);
@@ -146,6 +162,10 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
   if (input.colors !== undefined && input.colors.join(",") !== before.colors.join(",")) changes.push("available colors changed");
   await writeAuditLog("UPDATE_PRODUCT", "product", product.id, changes.length ? changes.join("; ") : `Updated "${product.name}"`, session.id);
   if (input.image !== undefined && product.image !== before.image) await deleteImageIfUnused(before.image, product.id, session.id);
+  if (input.images !== undefined) {
+    const removedImages = before.images.filter((imageUrl) => !product.images.includes(imageUrl));
+    for (const removedImage of removedImages) await deleteImageIfUnused(removedImage, product.id, session.id);
+  }
   return product;
 }
 
@@ -157,8 +177,8 @@ export async function deleteUnusedProductImage(imageUrl: string) {
   const publicId = getManagedProductImagePublicId(imageUrl);
   if (!publicId) throw new Error("Only images in the shantymac Cloudinary folder can be deleted here.");
 
-  const references = await db.select({ image: products.image }).from(products);
-  if (references.some((reference) => getManagedProductImagePublicId(reference.image) === publicId)) {
+  const references = await db.select({ image: products.image, images: products.images }).from(products);
+  if (references.some((reference) => getManagedProductImagePublicId(reference.image) === publicId || (reference.images ?? []).some((imageUrl) => getManagedProductImagePublicId(imageUrl) === publicId))) {
     throw new Error("This image is still used by a product. Upload a replacement and save the product first.");
   }
 
@@ -178,5 +198,6 @@ export async function deleteProduct(id: number) {
   if (!product) throw new Error("Product not found");
   await writeAuditLog("DELETE_PRODUCT", "product", id, `Deleted "${product.name}"`, session.id);
   await deleteImageIfUnused(product.image, id, session.id);
+  for (const imageUrl of product.images ?? []) await deleteImageIfUnused(imageUrl, id, session.id);
   return product;
 }

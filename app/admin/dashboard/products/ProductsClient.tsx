@@ -15,6 +15,7 @@ type Product = {
   description: string;
   image: string;
   imageAlt: string;
+  images: string[];
   category: string;
   colors: string[];
   featured: boolean;
@@ -22,7 +23,7 @@ type Product = {
 };
 
 const empty: ProductInput = {
-  name: "", price: 0, quantity: 0, description: "", image: "", imageAlt: "", category: "", colors: [],
+  name: "", price: 0, quantity: 0, description: "", image: "", imageAlt: "", images: [], category: "", colors: [],
   featured: false, bestseller: false,
 };
 
@@ -96,7 +97,7 @@ function parseInventoryCsv(source: string): Array<{ id?: number; product: Produc
       ...(rawId ? { id: Number(rawId) } : {}),
       product: {
         name: value("name"), price: number("price"), quantity: number("quantity"),
-        description: value("description"), image: value("image"), imageAlt: value("imageAlt"),
+        description: value("description"), image: value("image"), imageAlt: value("imageAlt"), images: [],
         category: value("category"),
         colors: (value("colors") || value("color")).split("|").map((color) => color.trim()).filter(Boolean),
         featured: bool("featured"), bestseller: bool("bestseller"),
@@ -114,6 +115,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [colorDraft, setColorDraft] = useState("");
   const [numericDrafts, setNumericDrafts] = useState({ price: "0", quantity: "0" });
   const [isImageUploading, setIsImageUploading] = useState(false);
+  const [isAdditionalImagesUploading, setIsAdditionalImagesUploading] = useState(false);
   const [imageNotice, setImageNotice] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -193,6 +195,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
       // needed by the preview and CSV export.
       image: p.image,
       imageAlt: p.imageAlt,
+      images: p.images ?? [],
       category: p.category,
       colors: p.colors ?? [],
       featured: p.featured,
@@ -311,6 +314,49 @@ export default function ProductsClient({ products, categories, categoryManagemen
       setIsImageUploading(false);
       input.value = "";
     }
+  };
+
+  const uploadAdditionalImages = async (files: FileList | null, input: HTMLInputElement) => {
+    if (!files || files.length === 0) return;
+    clearError();
+    setIsAdditionalImagesUploading(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size < 1 || file.size > 10 * 1024 * 1024) throw new Error("Choose images smaller than 10 MB.");
+        const signatureResponse = await fetch("/api/admin/products/upload-signature", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contentType: file.type, size: file.size }),
+        });
+        const signatureData = await signatureResponse.json().catch(() => ({}));
+        if (!signatureResponse.ok) throw new Error(signatureData.error || "Could not authorize the image upload.");
+        const cloudinaryForm = new FormData();
+        cloudinaryForm.append("file", file);
+        cloudinaryForm.append("api_key", signatureData.apiKey);
+        cloudinaryForm.append("timestamp", String(signatureData.timestamp));
+        cloudinaryForm.append("folder", signatureData.folder);
+        cloudinaryForm.append("public_id", signatureData.publicId);
+        cloudinaryForm.append("allowed_formats", signatureData.allowedFormats);
+        cloudinaryForm.append("signature", signatureData.signature);
+        const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureData.cloudName)}/image/upload`, { method: "POST", body: cloudinaryForm });
+        const uploadResult = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok) throw new Error(uploadResult.error?.message || "Cloudinary could not upload this image.");
+        if (typeof uploadResult.secure_url !== "string" || !uploadResult.public_id?.startsWith("shantymac/")) throw new Error("Cloudinary returned an unexpected image location.");
+        uploadedUrls.push(uploadResult.secure_url);
+      }
+      setForm((current) => ({ ...current, images: [...(current.images ?? []), ...uploadedUrls] }));
+      setImageNotice("");
+    } catch (cause) {
+      reportError(cause);
+    } finally {
+      setIsAdditionalImagesUploading(false);
+      input.value = "";
+    }
+  };
+
+  const removeAdditionalImage = (imageUrl: string) => {
+    setForm((current) => ({ ...current, images: (current.images ?? []).filter((url) => url !== imageUrl) }));
   };
 
   const handleDelete = (id: number) => {
@@ -471,6 +517,39 @@ export default function ProductsClient({ products, categories, categoryManagemen
                 </div>
               )}
               {imageNotice && <p role="status" className="mt-2 text-xs text-slate-600">{imageNotice}</p>}
+            </div>
+            <div className="sm:col-span-2">
+              <label className="admin-kicker mb-1 block" htmlFor="product-additional-images">Additional product images</label>
+              <input
+                id="product-additional-images"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                multiple
+                disabled={isPending || isAdditionalImagesUploading}
+                onChange={(event) => void uploadAdditionalImages(event.target.files, event.currentTarget)}
+                className="admin-field"
+              />
+              <p className="mt-1 text-xs text-slate-500">Upload up to 12 extra images. They appear as a gallery on the product page.</p>
+              {isAdditionalImagesUploading && <p role="status" className="mt-2 text-xs font-medium text-purple-700">Uploading images to Cloudinary…</p>}
+              {(form.images ?? []).length > 0 && (
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {(form.images ?? []).map((imageUrl) => (
+                    <div key={imageUrl} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
+                      <div className="relative h-20 w-full overflow-hidden rounded-lg bg-slate-100">
+                        <Image src={absoluteImageUrl(imageUrl)} alt="Additional product image" fill unoptimized className="object-cover" />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeAdditionalImage(imageUrl)}
+                        disabled={isPending || isAdditionalImagesUploading}
+                        className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 size={14} /> Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             {field("imageAlt", "Image Alt Text", "text")}
             <div className="col-span-full">{field("description", "Description", "textarea")}</div>

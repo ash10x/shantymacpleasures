@@ -180,6 +180,8 @@ async function main() {
     "updated_at" timestamp NOT NULL DEFAULT now()
   )`;
 
+  await sql`ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "images" text[] NOT NULL DEFAULT '{}'`;
+
   // 0014 – manageable cookie banner settings.
   await sql`CREATE TABLE IF NOT EXISTS "cookie_banner" (
     "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
