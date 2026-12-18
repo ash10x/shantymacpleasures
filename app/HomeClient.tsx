@@ -79,7 +79,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
           {featuredProducts.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="home-product-card group">
             <Link href={`/shop/${product.id}`} className="home-product-link">
               <div className="home-product-media">
-                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-6" />
+                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
                 {(product.bestseller || product.featured) && <span className="home-product-badge">{product.bestseller ? "Bestseller" : "Featured"}</span>}
                 {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
               </div>
@@ -115,7 +115,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
           {newArrivals.slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="home-product-card group">
             <Link href={`/shop/${product.id}`} className="home-product-link">
               <div className="home-product-media">
-                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-6" />
+                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
                 <span className="home-product-badge">New</span>
                 {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
               </div>

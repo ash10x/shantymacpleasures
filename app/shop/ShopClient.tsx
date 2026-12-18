@@ -221,7 +221,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
               <article key={product.id} className="group min-w-0 overflow-hidden rounded-[20px] border border-[var(--cp-border)] bg-[var(--cp-card)] shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-lg">
                 <div className="relative aspect-[4/5] overflow-hidden bg-[var(--cp-card)]">
                   <Link href={`/shop/${product.id}`} aria-label={`View ${product.name}`} className="absolute inset-0 z-[1] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--cp-primary)]">
-                    <CatalogImage src={product.image} alt={product.imageAlt?.trim() || product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transition-none" />
+                    <CatalogImage src={product.image} alt={product.imageAlt?.trim() || product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transition-none" />
                   </Link>
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none" />
                   {product.featured && <span className="absolute left-2 top-2 z-[2] rounded-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-2.5 py-1.5 text-[10px] font-medium text-white sm:left-3 sm:top-3">Bestseller</span>}
@@ -229,7 +229,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
                   {product.quantity > 0 && product.quantity <= 3 && <span className="absolute bottom-2 left-2 z-[2] bg-[var(--cp-surface)]/95 px-2 py-1 text-[9px] font-medium uppercase tracking-[0.1em] text-[var(--cp-primary-dark)] sm:bottom-3 sm:left-3">Only {product.quantity} left</span>}
                   <button type="button" onClick={() => openQuickView(product)} className="absolute bottom-2 right-2 z-[3] bg-[var(--cp-surface)]/95 px-2.5 py-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--cp-heading)] transition-colors hover:bg-[var(--cp-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] sm:bottom-3 sm:right-3 sm:px-3 sm:text-[10px]">Quick view</button>
                 </div>
-                <div className="px-5 pb-5 pt-3 sm:px-6 sm:pb-6">
+                <div className="px-4 pb-4 pt-2 sm:px-5 sm:pb-5">
                   <p className="truncate text-[9px] uppercase tracking-[0.16em] text-stone-500 sm:text-[10px]">{product.category}</p>
                   <Link href={`/shop/${product.id}`} className="mt-1 block"><h3 className="product-card-title font-sans text-base font-semibold leading-snug text-[var(--cp-text)] transition-colors group-hover:text-[var(--cp-primary-dark)] sm:text-lg">{product.name}</h3></Link>
                   {product.colors.length > 0 && <p className="mt-1 text-xs text-stone-500">{product.colors.length} colors available</p>}
