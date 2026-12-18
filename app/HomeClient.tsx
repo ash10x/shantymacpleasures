@@ -85,7 +85,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
               </div>
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
-                <p className="home-product-price">{formatMoney(product.price)}</p>
+                <p className="home-product-price">{formatMoney(product.price).replace("JMD ", "$")}</p>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
@@ -121,7 +121,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
               </div>
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
-                <p className="home-product-price">{formatMoney(product.price)}</p>
+                <p className="home-product-price">{formatMoney(product.price).replace("JMD ", "$")}</p>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
