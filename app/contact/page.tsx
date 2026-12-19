@@ -115,7 +115,7 @@ export default function ContactPage() {
         <motion.div
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
-          className="relative backdrop-blur-xl bg-[var(--cp-card)]/80 rounded-3xl shadow-xl p-8 border border-[var(--cp-border)]/10"
+          className="relative backdrop-blur-xl bg-[var(--cp-card)]/80 rounded-3xl shadow-xl p-8 border border-[var(--cp-border)]"
         >
           <AnimatePresence mode="wait">
             {/* SUCCESS */}
@@ -180,7 +180,7 @@ export default function ContactPage() {
                     value={form.name}
                     onChange={handleChange}
                     required
-                    className="w-full rounded-lg px-4 py-2 bg-[var(--cp-card)]/90 border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none transition"
+                    className="w-full rounded-xl px-4 py-2.5 bg-[var(--cp-surface)]/60 border border-[var(--cp-border)] focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none transition"
                   />
                 </div>
 
@@ -193,7 +193,7 @@ export default function ContactPage() {
                     value={form.email}
                     onChange={handleChange}
                     required
-                    className="w-full rounded-lg px-4 py-2 bg-[var(--cp-card)]/90 border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none transition"
+                    className="w-full rounded-xl px-4 py-2.5 bg-[var(--cp-surface)]/60 border border-[var(--cp-border)] focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none transition"
                   />
                 </div>
 
@@ -206,7 +206,7 @@ export default function ContactPage() {
                     onChange={handleChange}
                     required
                     rows={5}
-                    className="w-full rounded-lg px-4 py-2 bg-[var(--cp-card)]/90 border border-[var(--cp-border)]/10 focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none transition"
+                    className="w-full rounded-xl px-4 py-2.5 bg-[var(--cp-surface)]/60 border border-[var(--cp-border)] focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none transition"
                   />
                 </div>
 
@@ -216,7 +216,7 @@ export default function ContactPage() {
                   whileTap={{ scale: 0.95 }}
                   transition={{ type: "spring", stiffness: 200 }}
                   type="submit"
-                  className="w-full bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-white py-3 rounded-lg shadow-lg hover:shadow-[var(--cp-primary)]/40 transition-all"
+                  className="w-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] text-white py-3 rounded-full shadow-md transition hover:brightness-105"
                 >
                   Send Message
                 </motion.button>
