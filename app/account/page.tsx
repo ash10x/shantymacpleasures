@@ -36,7 +36,7 @@ export default async function AccountDashboardPage() {
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">My Account</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
             Welcome back,{" "}
             <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">
               {customer.firstName || "there"}

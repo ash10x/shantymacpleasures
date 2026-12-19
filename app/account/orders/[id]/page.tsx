@@ -20,32 +20,32 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <Link href="/account/orders" className="relative inline-flex min-h-9 items-center gap-2 text-sm font-medium text-[var(--cp-primary)] underline-offset-4 hover:underline">← Back to orders</Link>
       <div className="relative">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">Account</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
           Order{" "}
           <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">#{order.orderNumber}</span>
         </h1>
       </div>
-      <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 text-sm space-y-2 shadow-xl backdrop-blur">
-        <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Date</span><span>{order.createdAt ? new Date(order.createdAt).toLocaleString() : "—"}</span></div>
-        <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Status</span><span className="capitalize">{order.status}</span></div>
-        <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Payment</span><span className="capitalize">{order.paymentStatus ?? "—"}</span></div>
-        <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Shipping</span><span>{order.shippingOptionName ?? "—"}</span></div>
-        {order.customerAddress && <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Address</span><span>{order.customerAddress}{order.customerCity ? `, ${order.customerCity}` : ""}</span></div>}
+      <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-4 text-sm space-y-2 shadow-xl backdrop-blur sm:p-6">
+        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between"><span className="text-[var(--cp-muted)]">Date</span><span className="break-words">{order.createdAt ? new Date(order.createdAt).toLocaleString() : "—"}</span></div>
+        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between"><span className="text-[var(--cp-muted)]">Status</span><span className="capitalize">{order.status}</span></div>
+        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between"><span className="text-[var(--cp-muted)]">Payment</span><span className="capitalize">{order.paymentStatus ?? "—"}</span></div>
+        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between"><span className="text-[var(--cp-muted)]">Shipping</span><span className="break-words">{order.shippingOptionName ?? "—"}</span></div>
+        {order.customerAddress && <div className="flex flex-col gap-1 sm:flex-row sm:justify-between"><span className="text-[var(--cp-muted)]">Address</span><span className="break-words">{order.customerAddress}{order.customerCity ? `, ${order.customerCity}` : ""}</span></div>}
       </div>
       <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
         <h2 className="font-semibold">Items</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {siblings.map((o: any) => (
-            <li key={o.id} className="flex justify-between">
-              <span>{nameMap.get(o.productId) ?? "Product"}{o.productColor ? ` (${o.productColor})` : ""} × {o.quantity}</span>
+            <li key={o.id} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <span className="break-words">{nameMap.get(o.productId) ?? "Product"}{o.productColor ? ` (${o.productColor})` : ""} × {o.quantity}</span>
               <span>{formatMoney(o.totalPrice)}</span>
             </li>
           ))}
         </ul>
         <div className="mt-3 border-t border-[var(--cp-border)] pt-3 text-sm">
-          {order.discountAmount > 0 && <div className="flex justify-between"><span>Discount</span><span>−{formatMoney(order.discountAmount)}</span></div>}
-          <div className="flex justify-between"><span>Shipping</span><span>{order.shippingCost > 0 ? formatMoney(order.shippingCost) : "Free"}</span></div>
-          <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(order.totalPrice * 0 + siblings.reduce((s: number, o: any) => s + o.totalPrice, 0) - order.discountAmount + order.shippingCost)}</span></div>
+          {order.discountAmount > 0 && <div className="flex justify-between gap-2"><span>Discount</span><span>−{formatMoney(order.discountAmount)}</span></div>}
+          <div className="flex justify-between gap-2"><span>Shipping</span><span>{order.shippingCost > 0 ? formatMoney(order.shippingCost) : "Free"}</span></div>
+          <div className="flex justify-between gap-2 font-semibold"><span>Total</span><span>{formatMoney(order.totalPrice * 0 + siblings.reduce((s: number, o: any) => s + o.totalPrice, 0) - order.discountAmount + order.shippingCost)}</span></div>
         </div>
       </div>
       {shipments.length > 0 && (
@@ -55,9 +55,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <div key={sh.id} className="mt-3 text-sm space-y-1">
               {sh.carrierName && <p>Carrier: {sh.carrierName}</p>}
               {sh.trackingNumber && <p>Tracking: {sh.trackingNumber}</p>}
-              {sh.trackingUrl && <a href={sh.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--cp-primary)] underline">Track with carrier</a>}
+              {sh.trackingUrl && <a href={sh.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-block min-h-9 text-[var(--cp-primary)] underline">Track with carrier</a>}
               {sh.estimatedDeliveryAt && <p>Estimated delivery: {new Date(sh.estimatedDeliveryAt).toLocaleDateString()}</p>}
-              <Link href={`/track-order?order=${order.orderNumber}`} className="text-[var(--cp-primary)] underline">Track order</Link>
+              <Link href={`/track-order?order=${order.orderNumber}`} className="inline-block min-h-9 text-[var(--cp-primary)] underline">Track order</Link>
             </div>
           ))}
         </div>

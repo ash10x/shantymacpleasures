@@ -58,7 +58,7 @@ export default function AddressesPage() {
       <div className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[var(--cp-accent)]/15 blur-[100px]" />
       <div className="relative">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">Account</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
           My{" "}
           <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">Addresses</span>
         </h1>
@@ -73,10 +73,10 @@ export default function AddressesPage() {
             <p>{a.addressLine1}{a.addressLine2 ? `, ${a.addressLine2}` : ""}</p>
             <p>{a.city}{a.stateOrProvince ? `, ${a.stateOrProvince}` : ""} {a.postalCode}</p>
             <p>{a.country}</p>
-            <div className="mt-2 flex gap-3 text-xs">
-              <button onClick={() => startEdit(a)} className="text-[var(--cp-primary)] underline">Edit</button>
-              <button onClick={() => { startTransition(async () => { await setDefaultAddress(a.id, "shipping"); load(); }); }} className="text-[var(--cp-primary)] underline">Set default shipping</button>
-              <button onClick={() => { startTransition(async () => { await deleteAddress(a.id); load(); }); }} className="text-red-500 underline">Delete</button>
+            <div className="mt-2 flex flex-wrap gap-3 text-xs">
+              <button onClick={() => startEdit(a)} className="inline-flex min-h-9 items-center text-[var(--cp-primary)] underline">Edit</button>
+              <button onClick={() => { startTransition(async () => { await setDefaultAddress(a.id, "shipping"); load(); }); }} className="inline-flex min-h-9 items-center text-[var(--cp-primary)] underline">Set default shipping</button>
+              <button onClick={() => { startTransition(async () => { await deleteAddress(a.id); load(); }); }} className="inline-flex min-h-9 items-center text-red-500 underline">Delete</button>
             </div>
           </div>
         ))}
@@ -95,7 +95,7 @@ export default function AddressesPage() {
           <input value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} placeholder="Postal code" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
           <input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Country" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <button onClick={submit} disabled={isPending} className="rounded-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-6 py-2 font-semibold text-white shadow-md transition hover:brightness-105 disabled:opacity-60">{isPending ? "Saving…" : editingId ? "Update Address" : "Add Address"}</button>
           {editingId && <button onClick={cancelEdit} className="rounded-full border border-[var(--cp-border)] px-6 py-2 text-sm font-medium">Cancel</button>}
         </div>

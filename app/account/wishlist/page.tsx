@@ -20,7 +20,7 @@ export default function WishlistPage() {
       <div className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[var(--cp-accent)]/15 blur-[100px]" />
       <div className="relative">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">Account</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
           My{" "}
           <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">Wishlist</span>
         </h1>
@@ -37,9 +37,9 @@ export default function WishlistPage() {
                 <h3 className="mt-2 font-semibold">{p.name}</h3>
                 <p className="text-sm">{formatMoney(p.price)}</p>
                 <p className="text-xs text-[var(--cp-muted)]">{p.quantity > 0 ? "In stock" : "Sold out"}</p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-wrap gap-2">
                   <button onClick={() => addToCart({ id: p.id, name: p.name, price: p.price, image: p.image, color: "" })} disabled={p.quantity <= 0} className="rounded-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-4 py-1.5 text-xs font-semibold text-white shadow-md transition hover:brightness-105 disabled:opacity-50">Add to cart</button>
-                  <button onClick={() => { startTransition(async () => { await removeFromWishlist(p.id); load(); }); }} className="text-xs text-red-500 underline">Remove</button>
+                  <button onClick={() => { startTransition(async () => { await removeFromWishlist(p.id); load(); }); }} className="inline-flex min-h-9 items-center text-xs text-red-500 underline">Remove</button>
                 </div>
               </div>
             );
