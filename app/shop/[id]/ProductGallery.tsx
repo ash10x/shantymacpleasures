@@ -3,17 +3,30 @@
 import { useState } from "react";
 import CatalogImage from "@/app/components/CatalogImage";
 
-export default function ProductGallery({ images, alt }: { images: string[]; alt: string }) {
-  const galleryImages = images.length > 0 ? images : [""];
+type MediaItem = { type: "image" | "video"; url: string };
+
+export default function ProductGallery({ images, videos = [], alt }: { images: string[]; videos?: string[]; alt: string }) {
+  const media: MediaItem[] = [
+    ...images.map((url) => ({ type: "image" as const, url })),
+    ...videos.map((url) => ({ type: "video" as const, url })),
+  ];
+  const galleryMedia = media.length > 0 ? media : [{ type: "image" as const, url: "" }];
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const selectedImage = galleryImages[selectedIndex] ?? galleryImages[0];
+  const selected = galleryMedia[selectedIndex] ?? galleryMedia[0];
 
   return (
     <div className="space-y-4">
       <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--cp-surface)] via-[var(--cp-card)] to-[var(--cp-surface-2)] shadow-inner">
-        {selectedImage ? (
+        {selected.type === "video" && selected.url ? (
+          <video
+            src={selected.url}
+            controls
+            playsInline
+            className="h-full w-full object-contain p-6"
+          />
+        ) : selected.url ? (
           <CatalogImage
-            src={selectedImage}
+            src={selected.url}
             alt={alt}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
@@ -21,18 +34,18 @@ export default function ProductGallery({ images, alt }: { images: string[]; alt:
             priority
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-[var(--cp-muted)]">No image available</div>
+          <div className="flex h-full items-center justify-center text-sm text-[var(--cp-muted)]">No media available</div>
         )}
       </div>
 
-      {galleryImages.length > 1 && (
+      {galleryMedia.length > 1 && (
         <div className="flex gap-3 overflow-x-auto pb-1">
-          {galleryImages.map((imageUrl, index) => (
+          {galleryMedia.map((item, index) => (
             <button
-              key={`${imageUrl}-${index}`}
+              key={`${item.type}-${item.url}-${index}`}
               type="button"
               onClick={() => setSelectedIndex(index)}
-              aria-label={`View image ${index + 1}`}
+              aria-label={`View ${item.type} ${index + 1}`}
               aria-current={index === selectedIndex}
               className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border bg-[var(--cp-surface)] transition-all ${
                 index === selectedIndex
@@ -40,7 +53,16 @@ export default function ProductGallery({ images, alt }: { images: string[]; alt:
                   : "border-[var(--cp-border)] opacity-75 hover:opacity-100"
               }`}
             >
-              <CatalogImage src={imageUrl} alt={`${alt} thumbnail ${index + 1}`} fill sizes="80px" className="object-cover p-2" />
+              {item.type === "video" ? (
+                <>
+                  <video src={item.url} muted className="h-full w-full object-cover" />
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 text-white">
+                    ▶
+                  </span>
+                </>
+              ) : (
+                <CatalogImage src={item.url} alt={`${alt} thumbnail ${index + 1}`} fill sizes="80px" className="object-cover p-2" />
+              )}
             </button>
           ))}
         </div>

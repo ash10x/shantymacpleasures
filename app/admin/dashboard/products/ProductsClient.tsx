@@ -16,6 +16,7 @@ type Product = {
   image: string;
   imageAlt: string;
   images: string[];
+  videos: string[];
   category: string;
   colors: string[];
   featured: boolean;
@@ -23,7 +24,7 @@ type Product = {
 };
 
 const empty: ProductInput = {
-  name: "", price: 0, quantity: 0, description: "", image: "", imageAlt: "", images: [], category: "", colors: [],
+  name: "", price: 0, quantity: 0, description: "", image: "", imageAlt: "", images: [], videos: [], category: "", colors: [],
   featured: false, bestseller: false,
 };
 
@@ -97,7 +98,7 @@ function parseInventoryCsv(source: string): Array<{ id?: number; product: Produc
       ...(rawId ? { id: Number(rawId) } : {}),
       product: {
         name: value("name"), price: number("price"), quantity: number("quantity"),
-        description: value("description"), image: value("image"), imageAlt: value("imageAlt"), images: [],
+        description: value("description"), image: value("image"), imageAlt: value("imageAlt"), images: [], videos: [],
         category: value("category"),
         colors: (value("colors") || value("color")).split("|").map((color) => color.trim()).filter(Boolean),
         featured: bool("featured"), bestseller: bool("bestseller"),
@@ -116,6 +117,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [numericDrafts, setNumericDrafts] = useState({ price: "0", quantity: "0" });
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [isAdditionalImagesUploading, setIsAdditionalImagesUploading] = useState(false);
+  const [isVideosUploading, setIsVideosUploading] = useState(false);
   const [imageNotice, setImageNotice] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -197,6 +199,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
       image: p.image,
       imageAlt: p.imageAlt,
       images: p.images ?? [],
+      videos: p.videos ?? [],
       category: p.category,
       colors: p.colors ?? [],
       featured: p.featured,
@@ -361,6 +364,49 @@ export default function ProductsClient({ products, categories, categoryManagemen
 
   const removeAdditionalImage = (imageUrl: string) => {
     setForm((current) => ({ ...current, images: (current.images ?? []).filter((url) => url !== imageUrl) }));
+  };
+
+  const uploadVideos = async (files: FileList | null, input: HTMLInputElement) => {
+    if (!files || files.length === 0) return;
+    clearError();
+    setIsVideosUploading(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size < 1 || file.size > 50 * 1024 * 1024) throw new Error("Choose videos smaller than 50 MB.");
+        const signatureResponse = await fetch("/api/admin/products/upload-video-signature", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contentType: file.type, size: file.size }),
+        });
+        const signatureData = await signatureResponse.json().catch(() => ({}));
+        if (!signatureResponse.ok) throw new Error(signatureData.error || "Could not authorize the video upload.");
+        const cloudinaryForm = new FormData();
+        cloudinaryForm.append("file", file);
+        cloudinaryForm.append("api_key", signatureData.apiKey);
+        cloudinaryForm.append("timestamp", String(signatureData.timestamp));
+        cloudinaryForm.append("folder", signatureData.folder);
+        cloudinaryForm.append("public_id", signatureData.publicId);
+        cloudinaryForm.append("allowed_formats", signatureData.allowedFormats);
+        cloudinaryForm.append("signature", signatureData.signature);
+        const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureData.cloudName)}/video/upload`, { method: "POST", body: cloudinaryForm });
+        const uploadResult = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok) throw new Error(uploadResult.error?.message || "Cloudinary could not upload this video.");
+        if (typeof uploadResult.secure_url !== "string" || !uploadResult.public_id?.startsWith("shantymac/")) throw new Error("Cloudinary returned an unexpected video location.");
+        uploadedUrls.push(uploadResult.secure_url);
+      }
+      setForm((current) => ({ ...current, videos: [...(current.videos ?? []), ...uploadedUrls] }));
+      setImageNotice("");
+    } catch (cause) {
+      reportError(cause);
+    } finally {
+      setIsVideosUploading(false);
+      input.value = "";
+    }
+  };
+
+  const removeVideo = (videoUrl: string) => {
+    setForm((current) => ({ ...current, videos: (current.videos ?? []).filter((url) => url !== videoUrl) }));
   };
 
   const handleDelete = (id: number) => {
@@ -555,6 +601,37 @@ export default function ProductsClient({ products, categories, categoryManagemen
                 </div>
               )}
             </div>
+            <div className="sm:col-span-2">
+              <label className="admin-kicker mb-1 block" htmlFor="product-videos">Product videos</label>
+              <input
+                id="product-videos"
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                multiple
+                disabled={isPending || isVideosUploading}
+                onChange={(event) => void uploadVideos(event.target.files, event.currentTarget)}
+                className="admin-field"
+              />
+              <p className="mt-1 text-xs text-slate-500">Upload up to 5 videos. They appear on the product page.</p>
+              {isVideosUploading && <p role="status" className="mt-2 text-xs font-medium text-purple-700">Uploading videos to Cloudinary…</p>}
+              {(form.videos ?? []).length > 0 && (
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(form.videos ?? []).map((videoUrl) => (
+                    <div key={videoUrl} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
+                      <video src={videoUrl} className="h-32 w-full rounded-lg bg-slate-100 object-cover" muted />
+                      <button
+                        type="button"
+                        onClick={() => removeVideo(videoUrl)}
+                        disabled={isPending || isVideosUploading}
+                        className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 size={14} /> Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             {field("imageAlt", "Image Alt Text", "text")}
             <div className="col-span-full">{field("description", "Description", "textarea")}</div>
             <div className="col-span-full flex flex-wrap items-center gap-3">
@@ -568,11 +645,11 @@ export default function ProductsClient({ products, categories, categoryManagemen
             </button>
             <button
               onClick={handleSave}
-              disabled={isPending || isImageUploading || !form.image || requiresReload}
+              disabled={isPending || isImageUploading || isVideosUploading || !form.image || requiresReload}
               className="admin-button-primary disabled:opacity-60"
             >
-              {isPending || isImageUploading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-              {isImageUploading ? "Uploading Image" : editing ? "Save Changes" : "Create Product"}
+              {isPending || isImageUploading || isVideosUploading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {isImageUploading ? "Uploading Image" : isVideosUploading ? "Uploading Video" : editing ? "Save Changes" : "Create Product"}
             </button>
           </div>
         </div>

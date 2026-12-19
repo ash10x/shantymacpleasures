@@ -64,6 +64,7 @@ export const products = pgTable("products", {
   image: text().notNull(),
   imageAlt: varchar("image_alt", { length: 255 }),
   images: text().array().notNull().default(sql`'{}'::text[]`),
+  videos: text().array().notNull().default(sql`'{}'::text[]`),
   category: varchar({ length: 255 }).notNull().references(() => productCategories.name, { onUpdate: "cascade", onDelete: "restrict" }),
   colors: text().array().notNull().default(sql`'{}'::text[]`),
   featured: boolean().notNull().default(false),

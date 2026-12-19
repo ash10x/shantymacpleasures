@@ -4,7 +4,7 @@ config({ path: [".env.local", ".env"] });
 import { neon } from "@neondatabase/serverless";
 
 const requiredColumns: Record<string, string[]> = {
-  products: ["id", "name", "price", "quantity", "description", "image", "image_alt", "images", "category", "colors", "featured", "bestseller"],
+  products: ["id", "name", "price", "quantity", "description", "image", "image_alt", "images", "videos", "category", "colors", "featured", "bestseller"],
   messages: ["id", "name", "email", "message", "read", "replied", "created_at"],
   newsletter_subscribers: ["id", "email", "consented_at", "created_at", "active"],
   gallery_media: ["id", "media_type", "media_url", "thumbnail_url", "category", "title", "description", "alt", "featured", "display_order", "shape", "created_at", "updated_at"],

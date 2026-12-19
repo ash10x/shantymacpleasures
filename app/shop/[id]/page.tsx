@@ -78,7 +78,7 @@ export default async function ProductPage({
       <div className="relative grid grid-cols-1 gap-0 overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/90 shadow-xl backdrop-blur sm:rounded-3xl md:grid-cols-2">
         {/* Product image gallery */}
         <div className="bg-[var(--cp-surface)] p-4 sm:p-8 md:p-10">
-          <ProductGallery images={galleryImages} alt={product.imageAlt?.trim() || product.name} />
+          <ProductGallery images={galleryImages} videos={Array.isArray(product.videos) ? product.videos : []} alt={product.imageAlt?.trim() || product.name} />
         </div>
 
         {/* Product details */}
