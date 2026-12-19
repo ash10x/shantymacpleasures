@@ -35,6 +35,7 @@ export default function PublicShell({
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
+  const hideChrome = false;
 
   const theme =
     campaign && Object.keys(campaign.theme).length > 0 ? campaign.theme : null;
@@ -56,9 +57,9 @@ export default function PublicShell({
       className="min-h-screen"
     >
       {showDecor && <CampaignDecor type={campaign.type} />}
-      <Navbar />
+      {!hideChrome && <Navbar />}
       {children}
-      <Footer />
+      {!hideChrome && <Footer />}
       <CookieBanner settings={cookieBanner ?? null} />
       <WhatsAppButton settings={whatsAppContact ?? null} />
     </div>

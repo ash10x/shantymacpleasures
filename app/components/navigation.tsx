@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingCart, Search, Menu, X, ShieldCheck } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, ShieldCheck, User, LogIn, LogOut } from "lucide-react";
 import MiniCart from "./miniCart";
 import CatalogImage from "./CatalogImage";
 import { useCart } from "@/app/context/cartContext";
@@ -39,7 +39,6 @@ const navLinks = [
   { name: "Shop", href: "/shop" },
   { name: "Gallery", href: "/gallery" },
   { name: "Track Order", href: "/track-order" },
-  { name: "Account", href: "/account" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
@@ -56,6 +55,22 @@ export default function Navbar() {
   const [results, setResults] = useState<{ id: number; name: string; price: number; image: string; category: string }[]>([]);
   const [searching, setSearching] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [customerName, setCustomerName] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/customer/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const c = d?.customer;
+        if (c) {
+          const name = [c.firstName, c.lastName].filter(Boolean).join(" ").trim();
+          setCustomerName(name || c.email || "Guest");
+        } else {
+          setCustomerName(null);
+        }
+      })
+      .catch(() => setCustomerName(null));
+  }, [pathname]);
 
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -130,6 +145,13 @@ export default function Navbar() {
   };
 
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
+
+  const handleSignOut = async () => {
+    try { await fetch("/api/customer/logout", { method: "POST" }); } catch { /* ignore */ }
+    setCustomerName(null);
+    router.refresh();
+    router.push("/");
+  };
   if (isAdminRoute) return null;
 
   return (
@@ -186,6 +208,33 @@ export default function Navbar() {
                 </span>
               )}
             </button>
+
+            {/* USER ICON */}
+            <Link
+              href={customerName ? "/account" : "/register"}
+              className="flex items-center gap-1.5 rounded-full border border-[var(--cp-border)] bg-[var(--cp-surface-2)] px-3 py-1.5 text-sm font-medium text-[var(--cp-text)] transition hover:bg-[var(--cp-surface)]"
+              aria-label={customerName ? "Account overview" : "Sign up"}
+            >
+              <User size={17} />
+              <span className="hidden sm:inline max-w-[8rem] truncate">{customerName ?? "Guest"}</span>
+            </Link>
+
+            {customerName ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-sm font-medium text-[var(--cp-primary)] underline-offset-4 transition hover:underline"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="text-sm font-medium text-[var(--cp-primary)] underline-offset-4 transition hover:underline"
+              >
+                Sign in
+              </Link>
+            )}
 
             <button type="button" onClick={() => setMenuOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] md:hidden" aria-label="Open navigation menu"><Menu size={20} /></button>
           </div>

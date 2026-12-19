@@ -20,12 +20,21 @@ export default function AddressesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Addresses</h1>
+    <div className="relative space-y-6">
+      <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-[var(--cp-secondary)]/15 blur-[100px]" />
+      <div className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[var(--cp-accent)]/15 blur-[100px]" />
+      <div className="relative">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">Account</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+          My{" "}
+          <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">Addresses</span>
+        </h1>
+        <p className="mt-2 text-sm text-[var(--cp-muted)]">Manage your delivery destinations.</p>
+      </div>
       {addresses.length === 0 && <p className="text-sm text-[var(--cp-muted)]">You haven't saved any delivery addresses yet.</p>}
       <div className="space-y-3">
         {addresses.map((a) => (
-          <div key={a.id} className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-card)] p-4 text-sm">
+          <div key={a.id} className="rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-4 text-sm shadow-md backdrop-blur transition hover:-translate-y-0.5">
             <p className="font-medium">{a.label} {a.isDefaultShipping && <span className="text-xs text-green-600">(default shipping)</span>}</p>
             <p>{a.recipientFirstName} {a.recipientLastName}</p>
             <p>{a.addressLine1}{a.addressLine2 ? `, ${a.addressLine2}` : ""}</p>
@@ -38,18 +47,18 @@ export default function AddressesPage() {
           </div>
         ))}
       </div>
-      <div className="rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] p-6 space-y-3">
-        <h2 className="font-semibold">Add new address</h2>
+      <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 space-y-3 shadow-xl backdrop-blur">
+        <h2 className="text-lg font-semibold">Add new address</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Label" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
-          <input value={form.recipientFirstName} onChange={(e) => setForm({ ...form, recipientFirstName: e.target.value })} placeholder="First name" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
-          <input value={form.recipientLastName} onChange={(e) => setForm({ ...form, recipientLastName: e.target.value })} placeholder="Last name" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
-          <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} placeholder="Phone" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
+          <input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Label" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
+          <input value={form.recipientFirstName} onChange={(e) => setForm({ ...form, recipientFirstName: e.target.value })} placeholder="First name" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
+          <input value={form.recipientLastName} onChange={(e) => setForm({ ...form, recipientLastName: e.target.value })} placeholder="Last name" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
+          <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} placeholder="Phone" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
           <input value={form.addressLine1} onChange={(e) => setForm({ ...form, addressLine1: e.target.value })} placeholder="Street address" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2 sm:col-span-2" />
-          <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
-          <input value={form.stateOrProvince} onChange={(e) => setForm({ ...form, stateOrProvince: e.target.value })} placeholder="Parish/State" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
-          <input value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} placeholder="Postal code" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
-          <input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Country" className="rounded-lg border border-[var(--cp-border)] bg-transparent px-3 py-2" />
+          <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
+          <input value={form.stateOrProvince} onChange={(e) => setForm({ ...form, stateOrProvince: e.target.value })} placeholder="Parish/State" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
+          <input value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} placeholder="Postal code" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
+          <input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Country" className="rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" />
         </div>
         <button onClick={submit} disabled={isPending} className="rounded-full bg-[var(--cp-primary)] px-6 py-2 font-semibold text-white disabled:opacity-60">{isPending ? "Saving…" : "Add Address"}</button>
       </div>

@@ -14,17 +14,25 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const nameMap = new Map(productRows.map((p) => [p.id, p.name]));
 
   return (
-    <div className="space-y-6">
-      <Link href="/account/orders" className="text-sm text-[var(--cp-primary)] underline">← Back to orders</Link>
-      <h1 className="text-2xl font-bold">Order #{order.id}</h1>
-      <div className="rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] p-6 text-sm space-y-2">
+    <div className="relative space-y-6">
+      <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-[var(--cp-secondary)]/15 blur-[100px]" />
+      <div className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[var(--cp-accent)]/15 blur-[100px]" />
+      <Link href="/account/orders" className="relative inline-flex min-h-9 items-center gap-2 text-sm font-medium text-[var(--cp-primary)] underline-offset-4 hover:underline">← Back to orders</Link>
+      <div className="relative">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">Account</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+          Order{" "}
+          <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">#{order.id}</span>
+        </h1>
+      </div>
+      <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 text-sm space-y-2 shadow-xl backdrop-blur">
         <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Date</span><span>{order.createdAt ? new Date(order.createdAt).toLocaleString() : "—"}</span></div>
         <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Status</span><span className="capitalize">{order.status}</span></div>
         <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Payment</span><span className="capitalize">{order.paymentStatus ?? "—"}</span></div>
         <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Shipping</span><span>{order.shippingOptionName ?? "—"}</span></div>
         {order.customerAddress && <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Address</span><span>{order.customerAddress}{order.customerCity ? `, ${order.customerCity}` : ""}</span></div>}
       </div>
-      <div className="rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] p-6">
+      <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
         <h2 className="font-semibold">Items</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {siblings.map((o: any) => (
@@ -41,7 +49,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
       {shipments.length > 0 && (
-        <div className="rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)] p-6">
+        <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
           <h2 className="font-semibold">Tracking</h2>
           {shipments.map((sh: any) => (
             <div key={sh.id} className="mt-3 text-sm space-y-1">

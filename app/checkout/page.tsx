@@ -377,6 +377,13 @@ export default function CheckoutPage() {
               Shipping is added from the option you select. Taxes are not calculated here. Review our <Link className="underline underline-offset-2" href="/shipping">shipping and returns information</Link> and <Link className="underline underline-offset-2" href="/terms">terms</Link>; final charges are confirmed before payment.
             </p>
 
+            <div className="rounded-xl border border-[var(--cp-primary)]/20 bg-[var(--cp-surface-2)]/70 p-4 text-sm">
+              <p className="flex items-start gap-2 font-medium text-[var(--cp-text)]">
+                <AlertCircle size={16} className="mt-0.5 shrink-0 text-[var(--cp-primary)]" />
+                <span>Please note: a representative will reach out to you once your order is confirmed.</span>
+              </p>
+            </div>
+
             {error && (
               <p role="alert" className="text-sm text-red-500 flex items-start gap-2 break-words">
                 <AlertCircle size={15} className="mt-0.5 shrink-0" /> <span className="min-w-0">{error}</span>
