@@ -361,6 +361,17 @@ export default function Navbar() {
                   {link.name}
                 </Link>
               ))}
+              <Link href={customerName ? "/account/wishlist" : "/register"} onClick={() => setMenuOpen(false)} className="flex items-center gap-2">
+                <Heart size={18} /> Wishlist
+              </Link>
+              <Link href={customerName ? "/account" : "/register"} onClick={() => setMenuOpen(false)} className="flex items-center gap-2">
+                <User size={18} /> {customerName ?? "Guest"}
+              </Link>
+              {customerName ? (
+                <button type="button" onClick={() => { handleSignOut(); setMenuOpen(false); }} className="text-left text-[var(--cp-primary)]">Sign out</button>
+              ) : (
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="text-[var(--cp-primary)]">Sign in</Link>
+              )}
               <AdminQuickLink />
             </div>
           </motion.div>

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!Number.isSafeInteger(productId) || productId < 1) return { title: "Product not found", robots: { index: false, follow: false } };
   const product = await getProductById(productId);
   if (!product) return { title: "Product not found" };
-  const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : [product.image];
+  const images = [product.image, ...(Array.isArray(product.images) ? product.images : [])].filter((url, index, list) => Boolean(url) && list.indexOf(url) === index);
   return { title: product.name, description: product.description, alternates: { canonical: `/shop/${product.id}` }, openGraph: { title: product.name, description: product.description, images, type: "website" } };
 }
 
@@ -29,7 +29,7 @@ export default async function ProductPage({
 
   if (!product) notFound();
 
-  const galleryImages = Array.isArray(product.images) && product.images.length > 0 ? product.images : [product.image];
+  const galleryImages = [product.image, ...(Array.isArray(product.images) ? product.images : [])].filter((url, index, list) => Boolean(url) && list.indexOf(url) === index);
 
   const productSchema = {
     "@context": "https://schema.org",
