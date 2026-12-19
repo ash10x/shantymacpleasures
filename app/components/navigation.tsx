@@ -10,6 +10,7 @@ import MiniCart from "./miniCart";
 import CatalogImage from "./CatalogImage";
 import { useCart } from "@/app/context/cartContext";
 import { searchProducts } from "@/server/actions/getProducts";
+import { getWishlist } from "@/server/actions/customerProfile";
 import { formatMoney } from "@/server/lib/money";
 
 function AdminQuickLink() {
@@ -56,6 +57,7 @@ export default function Navbar() {
   const [searching, setSearching] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [customerName, setCustomerName] = useState<string | null>(null);
+  const [wishlistCount, setWishlistCount] = useState(0);
 
   useEffect(() => {
     fetch("/api/customer/me")
@@ -70,6 +72,10 @@ export default function Navbar() {
         }
       })
       .catch(() => setCustomerName(null));
+
+    getWishlist()
+      .then((r) => setWishlistCount((r.items || []).length))
+      .catch(() => setWishlistCount(0));
   }, [pathname]);
 
   const searchRef = useRef<HTMLDivElement>(null);
@@ -212,10 +218,15 @@ export default function Navbar() {
             {/* WISHLIST ICON */}
             <Link
               href={customerName ? "/account/wishlist" : "/register"}
-              className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]"
+              className="relative rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]"
               aria-label="Wishlist"
             >
               <Heart size={19} />
+              {wishlistCount > 0 && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-[var(--cp-primary)] px-1.5 py-0.5 text-xs text-white">
+                  {wishlistCount}
+                </span>
+              )}
             </Link>
 
             {/* USER ICON */}

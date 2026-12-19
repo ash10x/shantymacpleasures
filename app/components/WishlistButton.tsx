@@ -35,7 +35,7 @@ export default function WishlistButton({ productId }: { productId: number }) {
   };
 
   return (
-    <button type="button" onClick={toggle} disabled={pending} aria-label="Toggle wishlist" className="rounded-full p-1.5 text-[var(--cp-primary)] hover:bg-[var(--cp-surface-2)]">
+    <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggle(); }} disabled={pending} aria-label="Toggle wishlist" className="rounded-full p-1.5 text-[var(--cp-primary)] hover:bg-[var(--cp-surface-2)]">
       <Heart size={16} fill={liked ? "currentColor" : "none"} />
     </button>
   );
