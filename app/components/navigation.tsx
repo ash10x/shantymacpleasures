@@ -38,6 +38,8 @@ const navLinks = [
   { name: "Home", href: "/" },
   { name: "Shop", href: "/shop" },
   { name: "Gallery", href: "/gallery" },
+  { name: "Track Order", href: "/track-order" },
+  { name: "Account", href: "/account" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];

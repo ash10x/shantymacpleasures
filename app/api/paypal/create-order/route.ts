@@ -37,6 +37,7 @@ export async function POST(request: Request) {
         customerName: input.customerName,
         customerEmail: input.customerEmail,
         customerPhone: input.customerPhone,
+        customerId: typeof input.customerId === "number" ? input.customerId : undefined,
         couponCode: input.couponCode || undefined,
         shippingOptionId: typeof input.shippingOptionId === "number" ? input.shippingOptionId : null,
         paymentMethod: "paypal",

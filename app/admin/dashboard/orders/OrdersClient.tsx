@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrderStatus, deleteOrder } from "@/server/actions/adminOrders";
-import { ShoppingCart, ChevronDown, Trash2, Check, X, Loader2 } from "lucide-react";
+import { getShipmentsForOrder, createShipment, updateShipment, addTrackingEvent, deleteShipment } from "@/server/actions/adminTracking";
+import { ShoppingCart, ChevronDown, Trash2, Check, X, Loader2, Package, Truck } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
 
 type Order = {
@@ -65,6 +66,12 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
   const [filter, setFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [trackingOrderId, setTrackingOrderId] = useState<number | null>(null);
+  const [shipments, setShipments] = useState<any[]>([]);
+  const [loadingShipments, setLoadingShipments] = useState(false);
+  const [trackingError, setTrackingError] = useState("");
+  const [newShipment, setNewShipment] = useState({ carrierName: "", trackingNumber: "", trackingUrl: "", shipmentStatus: "pending", shippedAt: "", estimatedDeliveryAt: "", deliveredAt: "", internalNotes: "", customerVisibleMessage: "", notifyCustomer: false });
+  const [editingShipmentId, setEditingShipmentId] = useState<number | null>(null);
 
   const handleDelete = (id: number) => {
     if (deleteId !== id) { setDeleteId(id); return; }
@@ -77,6 +84,72 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
       } catch (e) {
         setError(getErrorMessage(e));
         setDeleteId(null);
+      }
+    });
+  };
+
+  const openTracking = async (id: number) => {
+    setTrackingOrderId(id);
+    setTrackingError("");
+    setLoadingShipments(true);
+    try {
+      const rows = await getShipmentsForOrder(id);
+      setShipments(rows);
+    } catch (e) {
+      setTrackingError(getErrorMessage(e));
+    } finally {
+      setLoadingShipments(false);
+    }
+  };
+
+  const closeTracking = () => {
+    setTrackingOrderId(null);
+    setShipments([]);
+    setEditingShipmentId(null);
+  };
+
+  const handleCreateShipment = () => {
+    if (trackingOrderId === null) return;
+    setTrackingError("");
+    startTransition(async () => {
+      try {
+        await createShipment({ orderId: trackingOrderId, ...newShipment });
+        const rows = await getShipmentsForOrder(trackingOrderId);
+        setShipments(rows);
+        setNewShipment({ carrierName: "", trackingNumber: "", trackingUrl: "", shipmentStatus: "pending", shippedAt: "", estimatedDeliveryAt: "", deliveredAt: "", internalNotes: "", customerVisibleMessage: "", notifyCustomer: false });
+      } catch (e) {
+        setTrackingError(getErrorMessage(e));
+      }
+    });
+  };
+
+  const handleUpdateShipment = (shipmentId: number, patch: any) => {
+    setTrackingError("");
+    startTransition(async () => {
+      try {
+        await updateShipment(shipmentId, patch);
+        if (trackingOrderId !== null) {
+          const rows = await getShipmentsForOrder(trackingOrderId);
+          setShipments(rows);
+        }
+        setEditingShipmentId(null);
+      } catch (e) {
+        setTrackingError(getErrorMessage(e));
+      }
+    });
+  };
+
+  const handleDeleteShipment = (shipmentId: number) => {
+    setTrackingError("");
+    startTransition(async () => {
+      try {
+        await deleteShipment(shipmentId);
+        if (trackingOrderId !== null) {
+          const rows = await getShipmentsForOrder(trackingOrderId);
+          setShipments(rows);
+        }
+      } catch (e) {
+        setTrackingError(getErrorMessage(e));
       }
     });
   };
@@ -229,6 +302,10 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                       </div>
                     </td>
                     <td>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => openTracking(order.id)} aria-label="Manage tracking" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-blue-50 hover:text-blue-600" title="Tracking">
+                          <Package size={14} />
+                        </button>
                       {deleteId === order.id ? (
                         <div className="flex items-center gap-1">
                           <button onClick={() => handleDelete(order.id)} disabled={isPending} aria-label="Confirm delete order" className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50">
@@ -243,6 +320,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                           <Trash2 size={14} />
                         </button>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -251,6 +329,94 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
           </div>
         )}
       </div>
+
+      {trackingOrderId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Shipment & Tracking — Order #{trackingOrderId}</h2>
+              <button onClick={closeTracking} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            {trackingError && <div className="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-600">{trackingError}</div>}
+            {loadingShipments ? (
+              <p className="mt-4 text-sm text-slate-500">Loading…</p>
+            ) : (
+              <div className="mt-4 space-y-6">
+                {shipments.length === 0 && <p className="text-sm text-slate-500">No shipments yet.</p>}
+                {shipments.map((sh: any) => (
+                  <div key={sh.id} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">Shipment #{sh.id}</p>
+                      <button onClick={() => handleDeleteShipment(sh.id)} className="text-xs text-red-500 hover:underline">Delete</button>
+                    </div>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+                      <input defaultValue={sh.carrierName} placeholder="Carrier" className="rounded-lg border border-slate-200 px-3 py-2" onBlur={(e) => handleUpdateShipment(sh.id, { carrierName: e.target.value })} />
+                      <input defaultValue={sh.trackingNumber} placeholder="Tracking number" className="rounded-lg border border-slate-200 px-3 py-2" onBlur={(e) => handleUpdateShipment(sh.id, { trackingNumber: e.target.value })} />
+                      <input defaultValue={sh.trackingUrl} placeholder="Tracking URL" className="rounded-lg border border-slate-200 px-3 py-2 sm:col-span-2" onBlur={(e) => handleUpdateShipment(sh.id, { trackingUrl: e.target.value })} />
+                      <select defaultValue={sh.shipmentStatus} className="rounded-lg border border-slate-200 px-3 py-2" onChange={(e) => handleUpdateShipment(sh.id, { shipmentStatus: e.target.value, customerVisibleMessage: `Status updated to ${e.target.value}` })}>
+                        <option value="pending">Pending</option>
+                        <option value="processing">Processing</option>
+                        <option value="packaged">Packaged</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="in_transit">In Transit</option>
+                        <option value="out_for_delivery">Out for Delivery</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="returned_to_sender">Returned to Sender</option>
+                      </select>
+                      <input type="datetime-local" defaultValue={sh.estimatedDeliveryAt ? new Date(sh.estimatedDeliveryAt).toISOString().slice(0,16) : ""} className="rounded-lg border border-slate-200 px-3 py-2" onBlur={(e) => handleUpdateShipment(sh.id, { estimatedDeliveryAt: e.target.value || null })} placeholder="Estimated delivery" />
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-xs font-semibold text-slate-500">Add tracking event</p>
+                      <div className="mt-1 flex gap-2">
+                        <input id={`evt-${sh.id}`} placeholder="Status (e.g. in_transit)" className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                        <input id={`evtd-${sh.id}`} placeholder="Description" className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                        <button onClick={async () => {
+                          const s = (document.getElementById(`evt-${sh.id}`) as HTMLInputElement)?.value;
+                          const d = (document.getElementById(`evtd-${sh.id}`) as HTMLInputElement)?.value;
+                          if (!s) return;
+                          await addTrackingEvent(sh.id, { status: s, description: d });
+                          if (trackingOrderId !== null) setShipments(await getShipmentsForOrder(trackingOrderId));
+                        }} className="rounded-lg bg-[var(--cp-primary)] px-3 py-2 text-sm text-white">Add</button>
+                      </div>
+                    </div>
+                    {sh.events?.length > 0 && (
+                      <ul className="mt-3 space-y-1 text-xs text-slate-500">
+                        {sh.events.map((ev: any) => (
+                          <li key={ev.id}>{ev.status} — {ev.description} ({ev.eventTimestamp ? new Date(ev.eventTimestamp).toLocaleString() : ""})</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+
+                <div className="rounded-xl border border-dashed border-slate-300 p-4">
+                  <p className="font-medium">Add new shipment</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+                    <input value={newShipment.carrierName} onChange={(e) => setNewShipment({ ...newShipment, carrierName: e.target.value })} placeholder="Carrier" className="rounded-lg border border-slate-200 px-3 py-2" />
+                    <input value={newShipment.trackingNumber} onChange={(e) => setNewShipment({ ...newShipment, trackingNumber: e.target.value })} placeholder="Tracking number" className="rounded-lg border border-slate-200 px-3 py-2" />
+                    <input value={newShipment.trackingUrl} onChange={(e) => setNewShipment({ ...newShipment, trackingUrl: e.target.value })} placeholder="Tracking URL" className="rounded-lg border border-slate-200 px-3 py-2 sm:col-span-2" />
+                    <select value={newShipment.shipmentStatus} onChange={(e) => setNewShipment({ ...newShipment, shipmentStatus: e.target.value })} className="rounded-lg border border-slate-200 px-3 py-2">
+                      <option value="pending">Pending</option>
+                      <option value="processing">Processing</option>
+                      <option value="packaged">Packaged</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="in_transit">In Transit</option>
+                      <option value="out_for_delivery">Out for Delivery</option>
+                      <option value="delivered">Delivered</option>
+                    </select>
+                    <input type="datetime-local" value={newShipment.estimatedDeliveryAt} onChange={(e) => setNewShipment({ ...newShipment, estimatedDeliveryAt: e.target.value })} className="rounded-lg border border-slate-200 px-3 py-2" />
+                    <textarea value={newShipment.internalNotes} onChange={(e) => setNewShipment({ ...newShipment, internalNotes: e.target.value })} placeholder="Internal notes" className="rounded-lg border border-slate-200 px-3 py-2 sm:col-span-2" />
+                    <input value={newShipment.customerVisibleMessage} onChange={(e) => setNewShipment({ ...newShipment, customerVisibleMessage: e.target.value })} placeholder="Customer-visible message" className="rounded-lg border border-slate-200 px-3 py-2 sm:col-span-2" />
+                    <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={newShipment.notifyCustomer} onChange={(e) => setNewShipment({ ...newShipment, notifyCustomer: e.target.checked })} /> Notify customer</label>
+                  </div>
+                  <button onClick={handleCreateShipment} disabled={isPending} className="mt-3 rounded-lg bg-[var(--cp-primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Create Shipment</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

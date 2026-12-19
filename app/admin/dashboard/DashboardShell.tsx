@@ -11,6 +11,7 @@ import {
   Settings,
   LogOut,
   ChevronRight,
+  ChevronDown,
   Menu,
   X,
   ShieldCheck,
@@ -28,26 +29,28 @@ import {
 } from "lucide-react";
 import type { SessionPayload } from "@/server/lib/auth";
 
-const navItems = [
-  { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/dashboard/products", label: "Products", icon: Package },
-  { href: "/admin/dashboard/categories", label: "Categories", icon: Shapes },
-  { href: "/admin/dashboard/gallery", label: "Gallery", icon: Images },
-  { href: "/admin/dashboard/orders", label: "Orders", icon: ShoppingCart },
-  { href: "/admin/dashboard/coupons", label: "Coupons", icon: Tag },
-  { href: "/admin/dashboard/shipping", label: "Shipping", icon: Truck },
-  { href: "/admin/dashboard/campaigns?view=dashboard", label: "Campaign Dashboard", icon: Megaphone },
-  { href: "/admin/dashboard/campaigns?view=campaigns", label: "Seasonal Campaigns", icon: Tag },
-  { href: "/admin/dashboard/campaigns?view=templates", label: "Campaign Templates", icon: Shapes },
-  { href: "/admin/dashboard/campaigns?view=banners", label: "Promotional Banners", icon: Images },
-  { href: "/admin/dashboard/campaigns?view=scheduling", label: "Campaign Scheduling", icon: Activity },
-  { href: "/admin/dashboard/messages", label: "Messages", icon: Mail },
-  { href: "/admin/dashboard/users", label: "Users", icon: Users, superAdminOnly: true },
-  { href: "/admin/dashboard/activity", label: "Activity", icon: Activity },
-  { href: "/admin/dashboard/settings", label: "Settings", icon: Settings },
-  { href: "/admin/dashboard/cookies", label: "Cookie Banner", icon: Cookie },
-  { href: "/admin/dashboard/faqs", label: "FAQs", icon: HelpCircle },
-  { href: "/admin/dashboard/whatsapp", label: "WhatsApp Button", icon: MessageCircle },
+type NavItem = { href: string; label: string; icon: any; superAdminOnly?: boolean; group: string };
+const navItems: NavItem[] = [
+  { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, group: "Overview" },
+  { href: "/admin/dashboard/products", label: "Products", icon: Package, group: "Catalog" },
+  { href: "/admin/dashboard/categories", label: "Categories", icon: Shapes, group: "Catalog" },
+  { href: "/admin/dashboard/gallery", label: "Gallery", icon: Images, group: "Catalog" },
+  { href: "/admin/dashboard/orders", label: "Orders", icon: ShoppingCart, group: "Sales" },
+  { href: "/admin/dashboard/customers", label: "Customers", icon: Users, group: "Sales" },
+  { href: "/admin/dashboard/coupons", label: "Coupons", icon: Tag, group: "Sales" },
+  { href: "/admin/dashboard/shipping", label: "Shipping", icon: Truck, group: "Sales" },
+  { href: "/admin/dashboard/campaigns?view=dashboard", label: "Campaign Dashboard", icon: Megaphone, group: "Marketing" },
+  { href: "/admin/dashboard/campaigns?view=campaigns", label: "Seasonal Campaigns", icon: Tag, group: "Marketing" },
+  { href: "/admin/dashboard/campaigns?view=templates", label: "Campaign Templates", icon: Shapes, group: "Marketing" },
+  { href: "/admin/dashboard/campaigns?view=banners", label: "Promotional Banners", icon: Images, group: "Marketing" },
+  { href: "/admin/dashboard/campaigns?view=scheduling", label: "Campaign Scheduling", icon: Activity, group: "Marketing" },
+  { href: "/admin/dashboard/messages", label: "Messages", icon: Mail, group: "Content" },
+  { href: "/admin/dashboard/faqs", label: "FAQs", icon: HelpCircle, group: "Content" },
+  { href: "/admin/dashboard/cookies", label: "Cookie Banner", icon: Cookie, group: "Content" },
+  { href: "/admin/dashboard/whatsapp", label: "WhatsApp Button", icon: MessageCircle, group: "Content" },
+  { href: "/admin/dashboard/users", label: "Users", icon: Users, superAdminOnly: true, group: "System" },
+  { href: "/admin/dashboard/activity", label: "Activity", icon: Activity, group: "System" },
+  { href: "/admin/dashboard/settings", label: "Settings", icon: Settings, group: "System" },
 ];
 
 type DashboardSidebarProps = {
@@ -70,6 +73,9 @@ function DashboardSidebar({
   const visibleNav = navItems.filter(
     (item) => !item.superAdminOnly || session.role === "super_admin",
   );
+  const groups = [...new Set(visibleNav.map((i) => i.group))];
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const toggle = (g: string) => setCollapsed((prev) => ({ ...prev, [g]: !prev[g] }));
 
   return (
     <aside className="flex h-full w-full flex-col border-r border-white/10 bg-slate-950 text-white">
@@ -86,37 +92,57 @@ function DashboardSidebar({
       </div>
 
       <nav className="admin-sidebar-nav min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
-        {visibleNav.map(({ href, label, icon: Icon }) => {
-          const [hrefPath, hrefQuery] = href.split("?");
-          const targetView = hrefQuery ? new URLSearchParams(hrefQuery).get("view") : null;
-          const isIndex = hrefPath === "/admin/dashboard";
-          const active = targetView
-            ? pathname === hrefPath && currentView === targetView
-            : isIndex
-              ? pathname === hrefPath
-              : pathname === hrefPath || pathname.startsWith(`${hrefPath}/`);
-
+        {groups.map((group) => {
+          const items = visibleNav.filter((i) => i.group === group);
+          const isCollapsed = !!collapsed[group];
           return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onNavigate}
-              className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all ${
-                active
-                  ? "border border-white/10 bg-white/10 text-white shadow-inner"
-                  : "text-slate-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <Icon size={17} className="shrink-0" />
-              {label}
-              {href === "/admin/dashboard/messages" && unreadCount > 0 && (
-                <span className="ml-auto rounded-full bg-pink-500 px-1.5 py-0.5 text-xs font-bold leading-none text-white">
-                  {unreadCount}
-                </span>
+            <div key={group} className="mb-2">
+              <button
+                type="button"
+                onClick={() => toggle(group)}
+                className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300"
+              >
+                {group}
+                {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              </button>
+              {!isCollapsed && (
+                <div className="space-y-1">
+                  {items.map(({ href, label, icon: Icon }) => {
+                    const [hrefPath, hrefQuery] = href.split("?");
+                    const targetView = hrefQuery ? new URLSearchParams(hrefQuery).get("view") : null;
+                    const isIndex = hrefPath === "/admin/dashboard";
+                    const active = targetView
+                      ? pathname === hrefPath && currentView === targetView
+                      : isIndex
+                        ? pathname === hrefPath
+                        : pathname === hrefPath || pathname.startsWith(`${hrefPath}/`);
+
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={onNavigate}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                          active
+                            ? "border border-white/10 bg-white/10 text-white shadow-inner"
+                            : "text-slate-400 hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        <Icon size={17} className="shrink-0" />
+                        {label}
+                        {href === "/admin/dashboard/messages" && unreadCount > 0 && (
+                          <span className="ml-auto rounded-full bg-pink-500 px-1.5 py-0.5 text-xs font-bold leading-none text-white">
+                            {unreadCount}
+                          </span>
+                        )}
+                        {active && href !== "/admin/dashboard/messages" && <ChevronRight size={14} className="ml-auto opacity-60" />}
+                        {active && href === "/admin/dashboard/messages" && unreadCount === 0 && <ChevronRight size={14} className="ml-auto opacity-60" />}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-              {active && href !== "/admin/dashboard/messages" && <ChevronRight size={14} className="ml-auto opacity-60" />}
-              {active && href === "/admin/dashboard/messages" && unreadCount === 0 && <ChevronRight size={14} className="ml-auto opacity-60" />}
-            </Link>
+            </div>
           );
         })}
       </nav>

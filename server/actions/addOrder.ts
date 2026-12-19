@@ -24,6 +24,7 @@ export type OrderInput = {
   cart: CartItem[];
   fygaroRequestKey?: string;
   paymentMethod?: "manual" | "paypal" | "fygaro";
+  customerId?: number;
 };
 
 export async function placeOrder(input: OrderInput) {
@@ -121,6 +122,7 @@ export async function placeOrder(input: OrderInput) {
         status: "pending",
         paymentMethod: "manual",
         paymentStatus: "unpaid",
+        customerId: input.customerId ?? null,
         ...(idx === 0 && input.fygaroRequestKey ? { fygaroRequestKey: input.fygaroRequestKey } : {}),
       })),
     ).returning({ id: orders.id });

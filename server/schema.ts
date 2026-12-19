@@ -102,6 +102,7 @@ export const orders = pgTable("orders", {
   paymentCurrency: varchar("payment_currency", { length: 3 }),
   paymentDate: timestamp("payment_date"),
   createdAt: timestamp("created_at").defaultNow(),
+  customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
 }, (table) => [
   uniqueIndex("orders_paypal_request_key_unique").on(table.paypalRequestKey),
   uniqueIndex("orders_fygaro_request_key_unique").on(table.fygaroRequestKey),
@@ -175,6 +176,87 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const customers = pgTable("customers", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  firstName: varchar("first_name", { length: 120 }).notNull().default(""),
+  lastName: varchar("last_name", { length: 120 }).notNull().default(""),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  phoneNumber: varchar("phone_number", { length: 40 }),
+  profileImage: text("profile_image"),
+  emailVerifiedAt: timestamp("email_verified_at"),
+  accountStatus: varchar("account_status", { length: 20 }).notNull().default("active"),
+  marketingConsent: boolean("marketing_consent").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const customerAddresses = pgTable("customer_addresses", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  label: varchar({ length: 80 }).notNull().default("Home"),
+  recipientFirstName: varchar("recipient_first_name", { length: 120 }).notNull().default(""),
+  recipientLastName: varchar("recipient_last_name", { length: 120 }).notNull().default(""),
+  phoneNumber: varchar("phone_number", { length: 40 }),
+  addressLine1: varchar("address_line_1", { length: 255 }).notNull().default(""),
+  addressLine2: varchar("address_line_2", { length: 255 }),
+  city: varchar({ length: 120 }).notNull().default(""),
+  stateOrProvince: varchar("state_or_province", { length: 120 }),
+  postalCode: varchar("postal_code", { length: 40 }),
+  country: varchar({ length: 120 }).notNull().default("Jamaica"),
+  isDefaultShipping: boolean("is_default_shipping").notNull().default(false),
+  isDefaultBilling: boolean("is_default_billing").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const wishlists = pgTable("wishlists", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }).unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const wishlistItems = pgTable("wishlist_items", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  wishlistId: integer("wishlist_id").notNull().references(() => wishlists.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [uniqueIndex("wishlist_items_unique").on(table.wishlistId, table.productId)]);
+
+export const customerPreferences = pgTable("customer_preferences", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }).unique(),
+  marketingEmailConsent: boolean("marketing_email_consent").notNull().default(false),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const customerVerificationTokens = pgTable("customer_verification_tokens", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const customerPasswordResetTokens = pgTable("customer_password_reset_tokens", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const customerSessions = pgTable("customer_sessions", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const passwordResetTokens = pgTable("password_reset_tokens", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   userId: integer("user_id").notNull(),
@@ -193,6 +275,47 @@ export const logs = pgTable("logs", {
   performedBy: integer("performed_by"),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const shipments = pgTable("shipments", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  carrierName: varchar("carrier_name", { length: 120 }).notNull().default(""),
+  trackingNumber: varchar("tracking_number", { length: 255 }).notNull().default(""),
+  trackingUrl: text("tracking_url").notNull().default(""),
+  shipmentStatus: varchar("shipment_status", { length: 40 }).notNull().default("pending"),
+  shippedAt: timestamp("shipped_at"),
+  estimatedDeliveryAt: timestamp("estimated_delivery_at"),
+  deliveredAt: timestamp("delivered_at"),
+  internalNotes: text("internal_notes").notNull().default(""),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const shipmentEvents = pgTable("shipment_events", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  shipmentId: integer("shipment_id").notNull().references(() => shipments.id, { onDelete: "cascade" }),
+  status: varchar({ length: 40 }).notNull(),
+  description: text().notNull().default(""),
+  location: varchar({ length: 255 }),
+  eventSource: varchar("event_source", { length: 40 }).notNull().default("manual"),
+  visibleToCustomer: boolean("visible_to_customer").notNull().default(true),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  eventTimestamp: timestamp("event_timestamp").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const notificationRecords = pgTable("notification_records", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  shipmentId: integer("shipment_id").references(() => shipments.id, { onDelete: "cascade" }),
+  notificationType: varchar("notification_type", { length: 60 }).notNull(),
+  recipientEmail: varchar("recipient_email", { length: 255 }).notNull(),
+  deliveryStatus: varchar("delivery_status", { length: 30 }).notNull().default("pending"),
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("notification_records_unique").on(table.orderId, table.notificationType, table.shipmentId),
+]);
 
 export const seasonalCampaigns = pgTable("seasonal_campaigns", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),

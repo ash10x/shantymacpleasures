@@ -26,6 +26,7 @@ export async function POST(request: Request) {
         customerEmail: input.customerEmail,
         customerPhone: input.customerPhone,
         customerAddress: typeof input.customerAddress === "string" ? input.customerAddress : undefined,
+        customerId: typeof input.customerId === "number" ? input.customerId : undefined,
         couponCode: typeof input.couponCode === "string" ? input.couponCode : undefined,
         shippingOptionId: typeof input.shippingOptionId === "number" ? input.shippingOptionId : null,
         paymentMethod: "fygaro",

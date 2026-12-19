@@ -19,6 +19,7 @@ function getErrMsg(e: unknown) {
 
 export default function CheckoutPage() {
   const { cart, clearCart } = useCart();
+  useEffect(() => { fetch("/api/customer/me").then((r) => r.ok ? r.json() : null).then((d) => { if (d?.customer?.id) setCustomerId(d.customer.id); }).catch(() => {}); }, []);
   const router = useRouter();
 
   const [form, setForm] = useState({
@@ -39,6 +40,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<"manual" | "fygaro">("manual");
   const [fygaroEnabled, setFygaroEnabled] = useState(false);
   const [fygaroPending, setFygaroPending] = useState(false);
+  const [customerId, setCustomerId] = useState<number | null>(null);
   const [quote, setQuote] = useState<null | { key: string; data: { lines: Array<{ id: number; name: string; color: string; quantity: number; lineTotal: number }>; subtotal: number; discount: number; shipping: number; shippingName: string | null; total: number } }>(null);
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
   const [shippingOptionsLoaded, setShippingOptionsLoaded] = useState(false);
@@ -116,7 +118,7 @@ export default function CheckoutPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: form.name, customerEmail: form.email, customerPhone: form.phone,
-          customerAddress: form.address || undefined, couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, requestKey,
+          customerAddress: form.address || undefined, customerId: customerId ?? undefined, couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, requestKey,
           cart: cart.map((item) => ({ id: item.id, quantity: item.quantity, color: item.color })),
         }),
       });
@@ -178,6 +180,7 @@ export default function CheckoutPage() {
           customerEmail: form.email,
           customerPhone: form.phone,
           customerAddress: form.address || undefined,
+          customerId: customerId ?? undefined,
           couponCode: couponCode || undefined,
           shippingOptionId: shippingOptionId ?? undefined,
           paymentMethod: "manual" as const,

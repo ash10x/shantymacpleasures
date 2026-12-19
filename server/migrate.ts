@@ -213,6 +213,126 @@ async function main() {
     SELECT true, '', 'Hi, I would like to know more about your products.', 'Chat with us on WhatsApp', 'bottom-right'
     WHERE NOT EXISTS (SELECT 1 FROM whatsapp_contact)`;
 
+  // 0016 – order shipment tracking tables.
+  await sql`CREATE TABLE IF NOT EXISTS "shipments" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "order_id" integer NOT NULL REFERENCES "orders"("id") ON DELETE CASCADE,
+    "carrier_name" varchar(120) NOT NULL DEFAULT '',
+    "tracking_number" varchar(255) NOT NULL DEFAULT '',
+    "tracking_url" text NOT NULL DEFAULT '',
+    "shipment_status" varchar(40) NOT NULL DEFAULT 'pending',
+    "shipped_at" timestamp,
+    "estimated_delivery_at" timestamp,
+    "delivered_at" timestamp,
+    "internal_notes" text NOT NULL DEFAULT '',
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS shipments_order_id_idx ON shipments (order_id)`;
+
+  await sql`CREATE TABLE IF NOT EXISTS "shipment_events" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "shipment_id" integer NOT NULL REFERENCES "shipments"("id") ON DELETE CASCADE,
+    "status" varchar(40) NOT NULL,
+    "description" text NOT NULL DEFAULT '',
+    "location" varchar(255),
+    "event_source" varchar(40) NOT NULL DEFAULT 'manual',
+    "visible_to_customer" boolean NOT NULL DEFAULT true,
+    "created_by" integer REFERENCES "users"("id") ON DELETE SET NULL,
+    "event_timestamp" timestamp NOT NULL DEFAULT now(),
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS shipment_events_shipment_id_idx ON shipment_events (shipment_id)`;
+
+  await sql`CREATE TABLE IF NOT EXISTS "notification_records" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "order_id" integer NOT NULL REFERENCES "orders"("id") ON DELETE CASCADE,
+    "shipment_id" integer REFERENCES "shipments"("id") ON DELETE CASCADE,
+    "notification_type" varchar(60) NOT NULL,
+    "recipient_email" varchar(255) NOT NULL,
+    "delivery_status" varchar(30) NOT NULL DEFAULT 'pending',
+    "sent_at" timestamp,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    CONSTRAINT "notification_records_unique" UNIQUE ("order_id", "notification_type", "shipment_id")
+  )`;
+
+  // 0017 – customer accounts.
+  await sql`CREATE TABLE IF NOT EXISTS "customers" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "first_name" varchar(120) NOT NULL DEFAULT '',
+    "last_name" varchar(120) NOT NULL DEFAULT '',
+    "email" varchar(255) NOT NULL UNIQUE,
+    "password_hash" varchar(255) NOT NULL,
+    "phone_number" varchar(40),
+    "profile_image" text,
+    "email_verified_at" timestamp,
+    "account_status" varchar(20) NOT NULL DEFAULT 'active',
+    "marketing_consent" boolean NOT NULL DEFAULT false,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id integer REFERENCES customers(id) ON DELETE SET NULL`;
+  await sql`CREATE TABLE IF NOT EXISTS "customer_addresses" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "customer_id" integer NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    "label" varchar(80) NOT NULL DEFAULT 'Home',
+    "recipient_first_name" varchar(120) NOT NULL DEFAULT '',
+    "recipient_last_name" varchar(120) NOT NULL DEFAULT '',
+    "phone_number" varchar(40),
+    "address_line_1" varchar(255) NOT NULL DEFAULT '',
+    "address_line_2" varchar(255),
+    "city" varchar(120) NOT NULL DEFAULT '',
+    "state_or_province" varchar(120),
+    "postal_code" varchar(40),
+    "country" varchar(120) NOT NULL DEFAULT 'Jamaica',
+    "is_default_shipping" boolean NOT NULL DEFAULT false,
+    "is_default_billing" boolean NOT NULL DEFAULT false,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS "wishlists" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "customer_id" integer NOT NULL UNIQUE REFERENCES customers(id) ON DELETE CASCADE,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS "wishlist_items" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "wishlist_id" integer NOT NULL REFERENCES wishlists(id) ON DELETE CASCADE,
+    "product_id" integer NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    CONSTRAINT "wishlist_items_unique" UNIQUE ("wishlist_id", "product_id")
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS "customer_preferences" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "customer_id" integer NOT NULL UNIQUE REFERENCES customers(id) ON DELETE CASCADE,
+    "marketing_email_consent" boolean NOT NULL DEFAULT false,
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS "customer_verification_tokens" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "customer_id" integer NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    "token_hash" varchar(128) NOT NULL UNIQUE,
+    "expires_at" timestamp NOT NULL,
+    "used_at" timestamp,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS "customer_password_reset_tokens" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "customer_id" integer NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    "token_hash" varchar(128) NOT NULL UNIQUE,
+    "expires_at" timestamp NOT NULL,
+    "used_at" timestamp,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS "customer_sessions" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "customer_id" integer NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    "token_hash" varchar(128) NOT NULL UNIQUE,
+    "expires_at" timestamp NOT NULL,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`;
+
   console.log("All migrations applied.");
 }
 
