@@ -200,7 +200,7 @@ export default function Navbar() {
           </div>
 
           {/* ACTIONS */}
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-2 sm:gap-5">
             <AdminQuickLink />
             <button type="button" onClick={() => setSearchOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]" aria-label="Search products"><Search size={19} /></button>
 
@@ -243,20 +243,20 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="text-sm font-medium text-[var(--cp-primary)] underline-offset-4 transition hover:underline"
+                className="hidden text-sm font-medium text-[var(--cp-primary)] underline-offset-4 transition hover:underline sm:inline"
               >
                 Sign out
               </button>
             ) : (
               <Link
                 href="/login"
-                className="text-sm font-medium text-[var(--cp-primary)] underline-offset-4 transition hover:underline"
+                className="hidden text-sm font-medium text-[var(--cp-primary)] underline-offset-4 transition hover:underline sm:inline"
               >
                 Sign in
               </Link>
             )}
 
-            <button type="button" onClick={() => setMenuOpen(true)} className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] md:hidden" aria-label="Open navigation menu"><Menu size={20} /></button>
+            <button type="button" onClick={() => setMenuOpen(true)} className="shrink-0 rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] md:hidden" aria-label="Open navigation menu"><Menu size={20} /></button>
           </div>
         </div>
       </nav>
