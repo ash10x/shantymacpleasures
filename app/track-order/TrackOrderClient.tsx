@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { lookupOrderTracking } from "@/server/actions/tracking";
 import { formatMoney } from "@/server/lib/money";
 import { Package, Truck, CheckCircle2, Clock, MapPin, CreditCard, CalendarDays, AlertCircle } from "lucide-react";
@@ -31,7 +32,8 @@ function stageIndex(status: string, shipmentStatus: string | null, paymentStatus
 const EXCEPTIONAL = ["cancelled", "refunded", "on_hold", "payment_failed", "returned_to_sender", "delivery_attempt_failed", "partially_shipped", "partially_delivered"];
 
 export default function TrackOrderClient() {
-  const [orderNumber, setOrderNumber] = useState("");
+  const searchParams = useSearchParams();
+  const [orderNumber, setOrderNumber] = useState(searchParams.get("order") || "");
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();

@@ -57,7 +57,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               {sh.trackingNumber && <p>Tracking: {sh.trackingNumber}</p>}
               {sh.trackingUrl && <a href={sh.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--cp-primary)] underline">Track with carrier</a>}
               {sh.estimatedDeliveryAt && <p>Estimated delivery: {new Date(sh.estimatedDeliveryAt).toLocaleDateString()}</p>}
-              <Link href={`/track-order`} className="text-[var(--cp-primary)] underline">Track order</Link>
+              <Link href={`/track-order?order=${order.orderNumber}`} className="text-[var(--cp-primary)] underline">Track order</Link>
             </div>
           ))}
         </div>
