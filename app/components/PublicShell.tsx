@@ -48,7 +48,8 @@ export default function PublicShell({
     );
   }
 
-  const showDecor = !!campaign && campaign.decorations;
+  const showDecor = true;
+  const decorType = campaign && campaign.decorations ? campaign.type : "default";
 
   return (
     <div
@@ -56,7 +57,7 @@ export default function PublicShell({
       style={themeStyle(theme)}
       className="min-h-screen"
     >
-      {showDecor && <CampaignDecor type={campaign.type} />}
+      {showDecor && <CampaignDecor type={decorType} />}
       {!hideChrome && <Navbar />}
       {children}
       {!hideChrome && <Footer />}
