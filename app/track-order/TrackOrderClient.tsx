@@ -67,7 +67,7 @@ export default function TrackOrderClient() {
         <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
           <div>
             <label className="text-xs font-semibold uppercase tracking-wide">Order Number</label>
-            <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" placeholder="e.g. 123" />
+            <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" placeholder="e.g. ORD-ABCD1234" />
           </div>
           <div>
             <label className="text-xs font-semibold uppercase tracking-wide">Email Address used during checkout</label>
@@ -91,7 +91,7 @@ export default function TrackOrderClient() {
             <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
               <h2 className="text-lg font-semibold">Order Summary</h2>
               <div className="mt-4 grid gap-2 text-sm">
-                <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Order number</span><span className="font-mono">#{result.order.id}</span></div>
+                <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Order number</span><span className="font-mono">#{result.order.orderNumber}</span></div>
                 <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Order date</span><span>{result.order.createdAt ? new Date(result.order.createdAt).toLocaleString() : "—"}</span></div>
                 <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Customer</span><span>{result.order.customerName}</span></div>
                 <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Status</span><span className="capitalize">{result.order.status.replace(/_/g, " ")}</span></div>

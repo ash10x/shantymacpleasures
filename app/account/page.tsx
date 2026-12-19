@@ -99,7 +99,7 @@ export default async function AccountDashboardPage() {
                     <ShoppingBag size={16} />
                   </div>
                   <div>
-                    <p className="font-medium">Order #{o.id}</p>
+                    <p className="font-medium">Order #{o.orderNumber}</p>
                     <p className="text-xs text-[var(--cp-muted)]">{o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ""}</p>
                   </div>
                 </div>

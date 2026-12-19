@@ -72,6 +72,7 @@ export const products = pgTable("products", {
 
 export const orders = pgTable("orders", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  orderNumber: varchar("order_number", { length: 40 }).notNull().unique(),
   productId: integer("product_id").notNull(),
   quantity: integer().notNull(),
   totalPrice: integer("total_price").notNull(),

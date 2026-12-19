@@ -22,7 +22,7 @@ export default async function OrdersPage() {
           {orders.map((o: any) => (
             <div key={o.id} className="flex items-center justify-between rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-4 text-sm shadow-md backdrop-blur transition hover:-translate-y-0.5">
               <div>
-                <p className="font-medium">Order #{o.id}</p>
+                <p className="font-medium">Order #{o.orderNumber}</p>
                 <p className="text-xs text-[var(--cp-muted)]">{o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ""}</p>
               </div>
               <div className="text-right">

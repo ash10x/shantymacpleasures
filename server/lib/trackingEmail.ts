@@ -29,13 +29,13 @@ export async function sendTrackingUpdateEmail(order: OrderRow, shipment: Shipmen
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER;
   const transporter = createTransporter();
-  const trackUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.shantymacpleasures.com"}/track-order?order=${order.id}&email=${encodeURIComponent(order.customerEmail)}`;
+  const trackUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.shantymacpleasures.com"}/track-order?order=${order.orderNumber}&email=${encodeURIComponent(order.customerEmail)}`;
   const trackingLink = shipment.trackingUrl ? `<p>Tracking link: <a href="${escapeHtml(shipment.trackingUrl)}">${escapeHtml(shipment.trackingUrl)}</a></p>` : "";
   const html = `<div style="font-family:Arial,sans-serif;color:#251a28;max-width:600px;margin:auto">
-<h1>Order update — #${order.id}</h1>
+<h1>Order update — #${order.orderNumber}</h1>
 <p>Hi ${escapeHtml(order.customerName)},</p>
 <p>${escapeHtml(message)}</p>
-<p>Order: <strong>#${order.id}</strong></p>
+<p>Order: <strong>#${order.orderNumber}</strong></p>
 ${shipment.carrierName ? `<p>Carrier: ${escapeHtml(shipment.carrierName)}</p>` : ""}
 ${shipment.trackingNumber ? `<p>Tracking number: <code>${escapeHtml(shipment.trackingNumber)}</code></p>` : ""}
 ${shipment.estimatedDeliveryAt ? `<p>Estimated delivery: ${new Date(shipment.estimatedDeliveryAt).toLocaleDateString()}</p>` : ""}
@@ -45,8 +45,8 @@ ${trackingLink}
   await transporter.sendMail({
     from,
     to: order.customerEmail,
-    subject: `Order update — ShantyMac order #${order.id}`,
-    text: `${message} Order #${order.id}. ${shipment.carrierName ? `Carrier: ${shipment.carrierName}. ` : ""}${shipment.trackingNumber ? `Tracking: ${shipment.trackingNumber}. ` : ""}Track: ${trackUrl}`,
+    subject: `Order update — ShantyMac order #${order.orderNumber}`,
+    text: `${message} Order #${order.orderNumber}. ${shipment.carrierName ? `Carrier: ${shipment.carrierName}. ` : ""}${shipment.trackingNumber ? `Tracking: ${shipment.trackingNumber}. ` : ""}Track: ${trackUrl}`,
     html,
   });
 }

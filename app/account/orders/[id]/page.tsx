@@ -22,7 +22,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">Account</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">
           Order{" "}
-          <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">#{order.id}</span>
+          <span className="bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-transparent">#{order.orderNumber}</span>
         </h1>
       </div>
       <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 text-sm space-y-2 shadow-xl backdrop-blur">

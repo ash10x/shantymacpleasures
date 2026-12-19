@@ -36,6 +36,7 @@ export async function getOrders() {
 
     const legacyOrders = await db.select({
       id: orders.id,
+      orderNumber: orders.orderNumber,
       productId: orders.productId,
       quantity: orders.quantity,
       totalPrice: orders.totalPrice,
@@ -56,6 +57,7 @@ export async function getOrders() {
 
     return legacyOrders.map((order) => ({
       ...order,
+      orderNumber: order.orderNumber ?? `ORD-${order.id}`,
       shippingOptionId: null,
       shippingOptionName: null,
       shippingCost: 0,

@@ -9,6 +9,7 @@ import { checkRateLimit } from "../lib/rateLimit";
 export type TrackingResult = {
   order: {
     id: number;
+    orderNumber: string;
     customerName: string;
     customerEmail: string;
     status: string;
@@ -47,11 +48,11 @@ export async function lookupOrderTracking(orderNumber: string, email: string): P
     // ignore
   }
 
-  const id = Number(orderNumber);
-  if (!Number.isSafeInteger(id) || id < 1) return { error: "Enter a valid order number." };
+  const code = (orderNumber || "").trim();
+  if (!code) return { error: "Enter a valid order number." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || "")) return { error: "Enter a valid email address." };
 
-  const [order] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
+  const [order] = await db.select().from(orders).where(eq(orders.orderNumber, code)).limit(1);
   if (!order) return { error: "Order not found." };
   if (order.customerEmail.toLowerCase() !== email.trim().toLowerCase()) return { error: "Order not found." };
 
@@ -91,6 +92,7 @@ export async function lookupOrderTracking(orderNumber: string, email: string): P
   return {
     order: {
       id: order.id,
+      orderNumber: order.orderNumber,
       customerName: order.customerName,
       customerEmail: order.customerEmail,
       status: order.status,

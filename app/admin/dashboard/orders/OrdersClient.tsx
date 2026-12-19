@@ -9,6 +9,7 @@ import { formatMoney } from "@/server/lib/money";
 
 type Order = {
   id: number;
+  orderNumber: string;
   productId: number;
   productColor: string;
   quantity: number;
@@ -228,7 +229,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
               <tbody>
                 {visible.map((order) => (
                   <tr key={order.id}>
-                    <td className="font-mono text-xs text-slate-400">#{order.id}</td>
+                    <td className="font-mono text-xs text-slate-400">#{order.orderNumber ?? order.id}</td>
                     <td className="text-xs text-slate-500 whitespace-nowrap">
                       {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "—"}
                     </td>

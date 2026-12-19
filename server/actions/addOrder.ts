@@ -1,6 +1,7 @@
 "use server";
 
 import db from "../index";
+import { randomUUID } from "crypto";
 import { orders, coupons, products } from "../schema";
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { resolveShippingOption } from "../lib/shipping";
@@ -107,6 +108,7 @@ export async function placeOrder(input: OrderInput) {
     inserted = await db.insert(orders).values(
       verifiedCart.map((item, idx) => ({
         productId: item.product.id,
+        orderNumber: `ORD-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`,
         productColor: item.color,
         quantity: item.quantity,
         totalPrice: item.product.price * item.quantity,
