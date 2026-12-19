@@ -110,6 +110,7 @@ export default async function ProductPage({
               image={product.image}
               quantity={product.quantity}
               colors={product.colors}
+              colorImages={product.colorImages ?? {}}
             />
             <WishlistButton productId={product.id} />
           </div>

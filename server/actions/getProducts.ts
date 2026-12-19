@@ -11,9 +11,10 @@ const verifiedProductMedia = new Map<string, { image: string; imageAlt: string }
   }],
 ]);
 
-function withVerifiedMedia<T extends { name: string; image: string; imageAlt: string | null }>(product: T): T {
+function withVerifiedMedia<T extends { name: string; image: string; imageAlt: string | null; colorImages?: unknown }>(product: T): T & { colorImages: Record<string, string> } {
   const media = verifiedProductMedia.get(product.name);
-  return media ? { ...product, ...media } : product;
+  const base = media ? { ...product, ...media } : product;
+  return { ...base, colorImages: (base.colorImages && typeof base.colorImages === "object" && !Array.isArray(base.colorImages)) ? base.colorImages as Record<string, string> : {} } as T & { colorImages: Record<string, string> };
 }
 
 export async function getProducts() {

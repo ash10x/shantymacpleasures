@@ -182,6 +182,7 @@ async function main() {
 
   await sql`ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "images" text[] NOT NULL DEFAULT '{}'`;
   await sql`ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "videos" text[] NOT NULL DEFAULT '{}'`;
+  await sql`ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "color_images" jsonb NOT NULL DEFAULT '{}'::jsonb`;
 
   // 0014 – manageable cookie banner settings.
   await sql`CREATE TABLE IF NOT EXISTS "cookie_banner" (

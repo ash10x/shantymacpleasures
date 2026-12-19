@@ -11,12 +11,14 @@ interface Props {
   image: string;
   quantity: number;
   colors: string[];
+  colorImages?: Record<string, string>;
 }
 
-export default function AddToCartButton({ id, name, price, image, quantity, colors }: Props) {
+export default function AddToCartButton({ id, name, price, image, quantity, colors, colorImages }: Props) {
   const { addToCart } = useCart();
   const [selectedColor, setSelectedColor] = useState("");
   const outOfStock = quantity === 0;
+  const selectedImage = selectedColor && colorImages?.[selectedColor] ? colorImages[selectedColor] : image;
 
   return (
     <div className="space-y-3">
@@ -26,6 +28,9 @@ export default function AddToCartButton({ id, name, price, image, quantity, colo
         {colors.map((color) => <option key={color} value={color}>{color}</option>)}
       </select>
     </label>}
+    {selectedColor && colorImages?.[selectedColor] && (
+      <img src={colorImages[selectedColor]} alt={selectedColor} className="h-40 w-full rounded-xl border border-[var(--cp-border)] object-contain bg-[var(--cp-surface)] p-2" />
+    )}
     <motion.button
       whileTap={outOfStock ? undefined : { scale: 0.95 }}
       whileHover={outOfStock ? undefined : { scale: 1.03 }}
@@ -33,7 +38,7 @@ export default function AddToCartButton({ id, name, price, image, quantity, colo
       disabled={outOfStock || (colors.length > 0 && !selectedColor)}
       onClick={() => {
         if (outOfStock || (colors.length > 0 && !selectedColor)) return;
-        addToCart({ id, name, price, image, color: selectedColor });
+        addToCart({ id, name, price, image: selectedImage, color: selectedColor });
         window.dispatchEvent(new Event("open-cart"));
       }}
       className={`min-h-12 w-full rounded-xl px-4 py-3.5 text-base font-medium transition-all duration-300 sm:text-sm ${

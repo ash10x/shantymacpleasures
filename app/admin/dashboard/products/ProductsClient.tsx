@@ -17,6 +17,7 @@ type Product = {
   imageAlt: string;
   images: string[];
   videos: string[];
+  colorImages: Record<string, string>;
   category: string;
   colors: string[];
   featured: boolean;
@@ -24,7 +25,7 @@ type Product = {
 };
 
 const empty: ProductInput = {
-  name: "", price: 0, quantity: 0, description: "", image: "", imageAlt: "", images: [], videos: [], category: "", colors: [],
+  name: "", price: 0, quantity: 0, description: "", image: "", imageAlt: "", images: [], videos: [], colorImages: {}, category: "", colors: [],
   featured: false, bestseller: false,
 };
 
@@ -98,7 +99,7 @@ function parseInventoryCsv(source: string): Array<{ id?: number; product: Produc
       ...(rawId ? { id: Number(rawId) } : {}),
       product: {
         name: value("name"), price: number("price"), quantity: number("quantity"),
-        description: value("description"), image: value("image"), imageAlt: value("imageAlt"), images: [], videos: [],
+        description: value("description"), image: value("image"), imageAlt: value("imageAlt"), images: [], videos: [], colorImages: {},
         category: value("category"),
         colors: (value("colors") || value("color")).split("|").map((color) => color.trim()).filter(Boolean),
         featured: bool("featured"), bestseller: bool("bestseller"),
@@ -118,6 +119,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [isAdditionalImagesUploading, setIsAdditionalImagesUploading] = useState(false);
   const [isVideosUploading, setIsVideosUploading] = useState(false);
+  const [isColorImageUploading, setIsColorImageUploading] = useState(false);
   const [imageNotice, setImageNotice] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -200,6 +202,7 @@ export default function ProductsClient({ products, categories, categoryManagemen
       imageAlt: p.imageAlt,
       images: p.images ?? [],
       videos: p.videos ?? [],
+      colorImages: p.colorImages ?? {},
       category: p.category,
       colors: p.colors ?? [],
       featured: p.featured,
@@ -409,6 +412,48 @@ export default function ProductsClient({ products, categories, categoryManagemen
     setForm((current) => ({ ...current, videos: (current.videos ?? []).filter((url) => url !== videoUrl) }));
   };
 
+  const uploadColorImage = async (color: string, file: File | undefined, input: HTMLInputElement) => {
+    if (!file) return;
+    clearError();
+    setIsColorImageUploading(true);
+    try {
+      if (file.size < 1 || file.size > 10 * 1024 * 1024) throw new Error("Choose an image smaller than 10 MB.");
+      const signatureResponse = await fetch("/api/admin/products/upload-signature", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: file.type, size: file.size }),
+      });
+      const signatureData = await signatureResponse.json().catch(() => ({}));
+      if (!signatureResponse.ok) throw new Error(signatureData.error || "Could not authorize the image upload.");
+      const cloudinaryForm = new FormData();
+      cloudinaryForm.append("file", file);
+      cloudinaryForm.append("api_key", signatureData.apiKey);
+      cloudinaryForm.append("timestamp", String(signatureData.timestamp));
+      cloudinaryForm.append("folder", signatureData.folder);
+      cloudinaryForm.append("public_id", signatureData.publicId);
+      cloudinaryForm.append("allowed_formats", signatureData.allowedFormats);
+      cloudinaryForm.append("signature", signatureData.signature);
+      const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureData.cloudName)}/image/upload`, { method: "POST", body: cloudinaryForm });
+      const uploadResult = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok) throw new Error(uploadResult.error?.message || "Cloudinary could not upload this image.");
+      if (typeof uploadResult.secure_url !== "string" || !uploadResult.public_id?.startsWith("shantymac/")) throw new Error("Cloudinary returned an unexpected image location.");
+      setForm((current) => ({ ...current, colorImages: { ...(current.colorImages ?? {}), [color]: uploadResult.secure_url } }));
+    } catch (cause) {
+      reportError(cause);
+    } finally {
+      setIsColorImageUploading(false);
+      input.value = "";
+    }
+  };
+
+  const removeColorImage = (color: string) => {
+    setForm((current) => {
+      const next = { ...(current.colorImages ?? {}) };
+      delete next[color];
+      return { ...current, colorImages: next };
+    });
+  };
+
   const handleDelete = (id: number) => {
     startTransition(async () => {
       try {
@@ -601,6 +646,49 @@ export default function ProductsClient({ products, categories, categoryManagemen
                 </div>
               )}
             </div>
+            {parseColorOptions(colorDraft).length > 0 && (
+              <div className="sm:col-span-2">
+                <p className="admin-kicker mb-2 block">Color images</p>
+                <p className="mb-3 text-xs text-slate-500">Upload an image for each color option.</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {parseColorOptions(colorDraft).map((color) => {
+                    const imageUrl = form.colorImages?.[color];
+                    return (
+                      <div key={color} className="rounded-xl border border-slate-200 bg-white p-3">
+                        <p className="mb-2 text-sm font-medium text-slate-700">{color}</p>
+                        {imageUrl ? (
+                          <div className="mb-2 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                            <img src={imageUrl} alt={`${color} product`} className="h-24 w-full object-cover" />
+                          </div>
+                        ) : null}
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex cursor-pointer items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/avif"
+                              className="hidden"
+                              disabled={isPending || isColorImageUploading}
+                              onChange={(event) => void uploadColorImage(color, event.target.files?.[0], event.currentTarget)}
+                            />
+                            {isColorImageUploading ? "Uploading…" : imageUrl ? "Replace" : "Upload"}
+                          </label>
+                          {imageUrl && (
+                            <button
+                              type="button"
+                              onClick={() => removeColorImage(color)}
+                              disabled={isPending || isColorImageUploading}
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                            >
+                              <Trash2 size={14} /> Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="sm:col-span-2">
               <label className="admin-kicker mb-1 block" htmlFor="product-videos">Product videos</label>
               <input
@@ -645,11 +733,11 @@ export default function ProductsClient({ products, categories, categoryManagemen
             </button>
             <button
               onClick={handleSave}
-              disabled={isPending || isImageUploading || isVideosUploading || !form.image || requiresReload}
+              disabled={isPending || isImageUploading || isVideosUploading || isColorImageUploading || !form.image || requiresReload}
               className="admin-button-primary disabled:opacity-60"
             >
-              {isPending || isImageUploading || isVideosUploading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-              {isImageUploading ? "Uploading Image" : isVideosUploading ? "Uploading Video" : editing ? "Save Changes" : "Create Product"}
+              {isPending || isImageUploading || isVideosUploading || isColorImageUploading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+              {isImageUploading ? "Uploading Image" : isVideosUploading ? "Uploading Video" : isColorImageUploading ? "Uploading Image" : editing ? "Save Changes" : "Create Product"}
             </button>
           </div>
         </div>

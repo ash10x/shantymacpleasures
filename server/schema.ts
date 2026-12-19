@@ -67,6 +67,7 @@ export const products = pgTable("products", {
   videos: text().array().notNull().default(sql`'{}'::text[]`),
   category: varchar({ length: 255 }).notNull().references(() => productCategories.name, { onUpdate: "cascade", onDelete: "restrict" }),
   colors: text().array().notNull().default(sql`'{}'::text[]`),
+  colorImages: jsonb("color_images").notNull().default(sql`'{}'::jsonb`),
   featured: boolean().notNull().default(false),
   bestseller: boolean().notNull().default(false),
 });

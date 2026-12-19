@@ -8,7 +8,7 @@ import { writeAuditLog } from "../lib/audit";
 import { deleteManagedProductImage, getManagedProductImagePublicId, deleteManagedProductVideo, getManagedProductVideoPublicId } from "../lib/cloudinary";
 
 const DB_INTEGER_MAX = 2_147_483_647;
-const EDITABLE_PRODUCT_FIELDS = ["name", "price", "quantity", "description", "image", "imageAlt", "images", "videos", "category", "colors", "featured", "bestseller"] as const;
+const EDITABLE_PRODUCT_FIELDS = ["name", "price", "quantity", "description", "image", "imageAlt", "images", "videos", "colorImages", "category", "colors", "featured", "bestseller"] as const;
 
 /** Clean up replaced/deleted assets only after no product row references them. */
 async function deleteImageIfUnused(imageUrl: string, productId: number, adminId: number) {
@@ -86,6 +86,21 @@ function validateProduct(input: Partial<ProductInput>, partial = false) {
     }
     if (new Set(input.videos.map((url) => url.trim())).size !== input.videos.length) throw new Error("Videos must be unique");
   }
+  if (input.colorImages !== undefined) {
+    if (!input.colorImages || typeof input.colorImages !== "object" || Array.isArray(input.colorImages)) throw new Error("Color images must be an object");
+    for (const [color, imageUrl] of Object.entries(input.colorImages)) {
+      if (typeof color !== "string" || !color.trim() || color.trim().length > 80) throw new Error("Color name is invalid");
+      if (typeof imageUrl !== "string" || imageUrl !== imageUrl.trim() || imageUrl.length > 2048) throw new Error("Color image must be a valid HTTPS URL or a local product asset path");
+      if (!/^\/products\/[a-z0-9._-]+\.(?:jpe?g|png|webp|avif)$/i.test(imageUrl)) {
+        try {
+          const parsed = new URL(imageUrl);
+          if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) throw new Error();
+        } catch {
+          throw new Error("Color image must be a valid HTTPS URL or a local product asset path");
+        }
+      }
+    }
+  }
   for (const key of ["featured", "bestseller"] as const) {
     if (input[key] !== undefined && typeof input[key] !== "boolean") throw new Error(`${key} must be true or false`);
   }
@@ -100,6 +115,7 @@ export type ProductInput = {
   imageAlt: string;
   images: string[];
   videos: string[];
+  colorImages: Record<string, string>;
   category: string;
   colors: string[];
   featured: boolean;
@@ -115,7 +131,8 @@ export async function createProduct(input: ProductInput) {
   const productInput = editable as ProductInput;
   validateProduct(productInput);
 
-  const [product] = await db.insert(products).values({ ...productInput, name: productInput.name.trim(), category: productInput.category.trim(), image: productInput.image.trim(), colors: productInput.colors.map((color) => color.trim()), images: productInput.images.map((imageUrl) => imageUrl.trim()), videos: productInput.videos.map((videoUrl) => videoUrl.trim()) }).returning();
+  const colorImages = Object.fromEntries(Object.entries(productInput.colorImages ?? {}).map(([color, url]) => [color.trim(), url.trim()]));
+  const [product] = await db.insert(products).values({ ...productInput, name: productInput.name.trim(), category: productInput.category.trim(), image: productInput.image.trim(), colors: productInput.colors.map((color) => color.trim()), images: productInput.images.map((imageUrl) => imageUrl.trim()), videos: productInput.videos.map((videoUrl) => videoUrl.trim()), colorImages }).returning();
   await writeAuditLog("CREATE_PRODUCT", "product", product.id, `Created "${product.name}"`, session.id);
   return product;
 }
@@ -138,7 +155,7 @@ export async function importProducts(rows: Array<{ id?: number; product: Product
   let created = 0;
   let updated = 0;
   for (const row of rows) {
-    const productInput = { ...row.product, name: row.product.name.trim(), category: row.product.category.trim(), image: row.product.image.trim(), colors: row.product.colors.map((color) => color.trim()), images: (row.product.images ?? []).map((imageUrl) => imageUrl.trim()), videos: (row.product.videos ?? []).map((videoUrl) => videoUrl.trim()) };
+    const productInput = { ...row.product, name: row.product.name.trim(), category: row.product.category.trim(), image: row.product.image.trim(), colors: row.product.colors.map((color) => color.trim()), images: (row.product.images ?? []).map((imageUrl) => imageUrl.trim()), videos: (row.product.videos ?? []).map((videoUrl) => videoUrl.trim()), colorImages: Object.fromEntries(Object.entries(row.product.colorImages ?? {}).map(([color, url]) => [color.trim(), url.trim()])) };
     const [existing] = row.id === undefined
       ? []
       : await db.select({ id: products.id, image: products.image }).from(products).where(eq(products.id, row.id)).limit(1);
@@ -168,7 +185,8 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
 
   const [before] = await db.select().from(products).where(eq(products.id, id)).limit(1);
   if (!before) throw new Error("Product not found");
-  const [product] = await db.update(products).set({ ...input, ...(input.name !== undefined ? { name: input.name.trim() } : {}), ...(input.category !== undefined ? { category: input.category.trim() } : {}), ...(input.image !== undefined ? { image: input.image.trim() } : {}), ...(input.colors !== undefined ? { colors: input.colors.map((color) => color.trim()) } : {}), ...(input.images !== undefined ? { images: input.images.map((imageUrl) => imageUrl.trim()) } : {}), ...(input.videos !== undefined ? { videos: input.videos.map((videoUrl) => videoUrl.trim()) } : {}) }).where(eq(products.id, id)).returning();
+  const colorImagesUpdate = input.colorImages !== undefined ? { colorImages: Object.fromEntries(Object.entries(input.colorImages).map(([color, url]) => [color.trim(), url.trim()])) } : {};
+  const [product] = await db.update(products).set({ ...input, ...(input.name !== undefined ? { name: input.name.trim() } : {}), ...(input.category !== undefined ? { category: input.category.trim() } : {}), ...(input.image !== undefined ? { image: input.image.trim() } : {}), ...(input.colors !== undefined ? { colors: input.colors.map((color) => color.trim()) } : {}), ...(input.images !== undefined ? { images: input.images.map((imageUrl) => imageUrl.trim()) } : {}), ...(input.videos !== undefined ? { videos: input.videos.map((videoUrl) => videoUrl.trim()) } : {}), ...colorImagesUpdate }).where(eq(products.id, id)).returning();
   if (!product) throw new Error("Product not found");
   const changes: string[] = [];
   if (input.price !== undefined && input.price !== before.price) changes.push(`price JMD ${before.price} → ${input.price}`);
@@ -188,6 +206,15 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
       const publicId = getManagedProductVideoPublicId(removedVideo);
       if (publicId) {
         try { await deleteManagedProductVideo(publicId); } catch { /* best effort */ }
+      }
+    }
+  }
+  if (input.colorImages !== undefined) {
+    const removedColorImages = Object.values(before.colorImages ?? {}).filter((url) => !Object.values(product.colorImages ?? {}).includes(url));
+    for (const removedImage of removedColorImages) {
+      const publicId = getManagedProductImagePublicId(removedImage);
+      if (publicId) {
+        try { await deleteManagedProductImage(publicId); } catch { /* best effort */ }
       }
     }
   }
@@ -228,6 +255,12 @@ export async function deleteProduct(id: number) {
     const publicId = getManagedProductVideoPublicId(videoUrl);
     if (publicId) {
       try { await deleteManagedProductVideo(publicId); } catch { /* best effort */ }
+    }
+  }
+  for (const imageUrl of Object.values(product.colorImages ?? {})) {
+    const publicId = getManagedProductImagePublicId(imageUrl);
+    if (publicId) {
+      try { await deleteManagedProductImage(publicId); } catch { /* best effort */ }
     }
   }
   return product;
