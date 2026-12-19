@@ -50,11 +50,12 @@ export async function lookupOrderTracking(orderNumber: string, email: string): P
 
   const code = (orderNumber || "").trim();
   if (!code) return { error: "Enter a valid order number." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || "")) return { error: "Enter a valid email address." };
+  const trimmedEmail = (email || "").trim();
+  if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return { error: "Enter a valid email address." };
 
   const [order] = await db.select().from(orders).where(eq(orders.orderNumber, code)).limit(1);
   if (!order) return { error: "Order not found." };
-  if (order.customerEmail.toLowerCase() !== email.trim().toLowerCase()) return { error: "Order not found." };
+  if (trimmedEmail && order.customerEmail.toLowerCase() !== trimmedEmail.toLowerCase()) return { error: "Order not found." };
 
   const orderShipments = await db.select().from(shipments).where(eq(shipments.orderId, order.id)).orderBy(shipments.createdAt);
   const shipmentIds = orderShipments.map((s) => s.id);

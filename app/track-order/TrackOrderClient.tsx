@@ -32,7 +32,6 @@ const EXCEPTIONAL = ["cancelled", "refunded", "on_hold", "payment_failed", "retu
 
 export default function TrackOrderClient() {
   const [orderNumber, setOrderNumber] = useState("");
-  const [email, setEmail] = useState("");
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -42,7 +41,7 @@ export default function TrackOrderClient() {
     setError("");
     setResult(null);
     startTransition(async () => {
-      const res = await lookupOrderTracking(orderNumber.trim(), email.trim());
+      const res = await lookupOrderTracking(orderNumber.trim(), "");
       if ("error" in res) setError(res.error);
       else setResult(res);
     });
@@ -68,10 +67,6 @@ export default function TrackOrderClient() {
           <div>
             <label className="text-xs font-semibold uppercase tracking-wide">Order Number</label>
             <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" placeholder="e.g. ORD-ABCD1234" />
-          </div>
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wide">Email Address used during checkout</label>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className="mt-1 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" placeholder="you@example.com" />
           </div>
           <button type="submit" disabled={isPending} className="w-full rounded-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-6 py-3 font-semibold text-white shadow-md transition hover:brightness-105 disabled:opacity-60">
             {isPending ? "Checking…" : "TRACK MY ORDER"}

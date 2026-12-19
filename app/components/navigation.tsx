@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingCart, Search, Menu, X, ShieldCheck, User, LogIn, LogOut } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, ShieldCheck, User, LogIn, LogOut, Heart } from "lucide-react";
 import MiniCart from "./miniCart";
 import CatalogImage from "./CatalogImage";
 import { useCart } from "@/app/context/cartContext";
@@ -208,6 +208,15 @@ export default function Navbar() {
                 </span>
               )}
             </button>
+
+            {/* WISHLIST ICON */}
+            <Link
+              href={customerName ? "/account/wishlist" : "/register"}
+              className="rounded-full p-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)]"
+              aria-label="Wishlist"
+            >
+              <Heart size={19} />
+            </Link>
 
             {/* USER ICON */}
             <Link

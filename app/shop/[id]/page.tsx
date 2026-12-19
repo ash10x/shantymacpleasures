@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getProductById } from "../../../server/actions/getProducts";
 import ProductGallery from "./ProductGallery";
 import AddToCartButton from "./AddToCartButton";
+import WishlistButton from "@/app/components/WishlistButton";
 import ProductPrice from "./ProductPrice";
 import type { Metadata } from "next";
 
@@ -101,7 +102,7 @@ export default async function ProductPage({
             </p>
           </div>
 
-          <div className="mt-6 sm:mt-8">
+          <div className="mt-6 flex items-center gap-3 sm:mt-8">
             <AddToCartButton
               id={product.id}
               name={product.name}
@@ -110,6 +111,7 @@ export default async function ProductPage({
               quantity={product.quantity}
               colors={product.colors}
             />
+            <WishlistButton productId={product.id} />
           </div>
         </div>
       </div>
