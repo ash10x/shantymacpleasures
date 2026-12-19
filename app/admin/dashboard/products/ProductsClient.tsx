@@ -786,15 +786,8 @@ export default function ProductsClient({ products, categories, categoryManagemen
               .map((p) => (
               <tr key={p.id}>
                 <td>
-                  <div className="flex items-center gap-3">
-                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-                      <Image src={absoluteImageUrl(p.image)} alt={p.name} fill unoptimized className="object-cover" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-slate-800">{p.name}</p>
-                      <p className="mt-0.5 max-w-50 truncate text-xs text-slate-400">{p.description}</p>
-                    </div>
-                  </div>
+                  <p className="font-medium text-slate-800">{p.name}</p>
+                  <p className="mt-0.5 max-w-50 truncate text-xs text-slate-400">{p.description}</p>
                 </td>
                 <td>
                   <span className="admin-badge admin-badge-purple">{p.category}</span>
