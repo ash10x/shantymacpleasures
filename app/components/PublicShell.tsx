@@ -39,17 +39,16 @@ export default function PublicShell({
 
   const theme =
     campaign && Object.keys(campaign.theme).length > 0 ? campaign.theme : null;
+  const showDecor = true;
+  const decorType = campaign && campaign.decorations ? campaign.type : "default";
   if (isAdmin) {
     return (
       <div style={themeStyle(theme)} className="min-h-screen">
-        {campaign?.decorations && <CampaignDecor type={campaign.type} />}
+        {showDecor && <CampaignDecor type={decorType} />}
         {children}
       </div>
     );
   }
-
-  const showDecor = true;
-  const decorType = campaign && campaign.decorations ? campaign.type : "default";
 
   return (
     <div

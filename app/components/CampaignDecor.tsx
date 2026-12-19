@@ -167,8 +167,9 @@ const softWhite = "color-mix(in srgb, var(--cp-secondary) 35%, #fff)";
 
 const palettes: Record<string, Layer[]> = {
   default: [
-    { glyph: "snowflake", anim: "fall", count: 75, colors: ["#ec4899", "#a855f7", "#f472b6", "#c084fc"], size: [4, 10], opacity: [0.3, 0.65], drift: 18 },
-    { glyph: "sparkle", anim: "twinkle", count: 14, colors: ["#f9a8d4", "#d8b4fe"], size: [6, 12], opacity: [0.25, 0.5] },
+    { glyph: "sparkle", anim: "fall", count: 90, colors: ["#ec4899", "#a855f7", "#f472b6", "#c084fc"], size: [3, 8], opacity: [0.4, 0.75], drift: 14 },
+    { glyph: "heart", anim: "fall", count: 18, colors: ["#a855f7", "#7c3aed", "#c084fc"], size: [8, 14], opacity: [0.35, 0.65], drift: 12 },
+    { glyph: "sparkle", anim: "twinkle", count: 24, colors: ["#f9a8d4", "#d8b4fe", "#ec4899"], size: [4, 10], opacity: [0.35, 0.7] },
   ],
   christmas: [
     { glyph: "snowflake", anim: "fall", count: 90, colors: [snowColor, softWhite], size: [5, 12], opacity: [0.25, 0.55], drift: 20 },
