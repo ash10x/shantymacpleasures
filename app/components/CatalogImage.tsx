@@ -14,6 +14,13 @@ type CatalogImageProps = {
   className?: string;
 };
 
+function cloudinaryDisplayUrl(src: string) {
+  if (!/^https:\/\/res\.cloudinary\.com\/dzwn2lwdz\/image\/upload\//i.test(src)) return src;
+  // Ask Cloudinary for a web-ready size so large uploads do not depend on the
+  // Next.js image optimizer (which can fail for very large source images).
+  return src.replace(/\/image\/upload\//i, "/image/upload/f_auto,q_auto,w_1200,c_limit/");
+}
+
 export default function CatalogImage({
   src,
   alt,
@@ -24,10 +31,9 @@ export default function CatalogImage({
   priority = false,
   className,
 }: CatalogImageProps) {
+  const displaySrc = cloudinaryDisplayUrl(src);
   const [failedSource, setFailedSource] = useState<string | null>(null);
-  const failed = failedSource === src;
-  const cloudinaryAsset = /^https:\/\/res\.cloudinary\.com\/dzwn2lwdz\/image\/upload\//i.test(src);
-
+  const failed = failedSource === displaySrc;
   if (failed) {
     return (
       <div
@@ -44,15 +50,15 @@ export default function CatalogImage({
 
   return (
     <Image
-      src={src}
+      src={displaySrc}
       alt={alt}
       fill={fill}
       width={fill ? undefined : width}
       height={fill ? undefined : height}
       sizes={sizes}
       priority={priority}
-      unoptimized={/^https?:\/\//i.test(src) && !cloudinaryAsset}
-      onError={() => setFailedSource(src)}
+      unoptimized={/^https?:\/\//i.test(displaySrc)}
+      onError={() => setFailedSource(displaySrc)}
       className={className}
     />
   );
