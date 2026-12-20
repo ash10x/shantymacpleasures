@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { getAddresses, addAddress, updateAddress, deleteAddress, setDefaultAddress } from "@/server/actions/customerProfile";
+import type { customerAddresses } from "@/server/schema";
 
-type Address = any;
+type Address = typeof customerAddresses.$inferSelect;
 
 const emptyForm = { label: "Home", recipientFirstName: "", recipientLastName: "", phoneNumber: "", addressLine1: "", addressLine2: "", city: "", stateOrProvince: "", postalCode: "", country: "Jamaica", isDefaultShipping: false, isDefaultBilling: false };
 
@@ -64,7 +65,7 @@ export default function AddressesPage() {
         </h1>
         <p className="mt-2 text-sm text-[var(--cp-muted)]">Manage your delivery destinations.</p>
       </div>
-      {addresses.length === 0 && <p className="text-sm text-[var(--cp-muted)]">You haven't saved any delivery addresses yet.</p>}
+      {addresses.length === 0 && <p className="text-sm text-[var(--cp-muted)]">You haven&apos;t saved any delivery addresses yet.</p>}
       <div className="space-y-3">
         {addresses.map((a) => (
           <div key={a.id} className="rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-4 text-sm shadow-md backdrop-blur transition hover:-translate-y-0.5">

@@ -1,6 +1,11 @@
 import { getCustomerOrder } from "@/server/actions/customerProfile";
+
+type CustomerOrderResult = Awaited<ReturnType<typeof getCustomerOrder>>;
+type ShipmentRow = CustomerOrderResult["shipments"][number];
 import db from "@/server/index";
-import { products } from "@/server/schema";
+import { products, orders } from "@/server/schema";
+
+type OrderRow = typeof orders.$inferSelect;
 import { inArray } from "drizzle-orm";
 import { formatMoney } from "@/server/lib/money";
 import Link from "next/link";
@@ -9,7 +14,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const orderId = Number(id);
   const { order, siblings, shipments } = await getCustomerOrder(orderId);
-  const productIds = [...new Set(siblings.map((o: any) => o.productId))];
+  const productIds = [...new Set(siblings.map((o: OrderRow) => o.productId))];
   const productRows = productIds.length ? await db.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, productIds)) : [];
   const nameMap = new Map(productRows.map((p) => [p.id, p.name]));
 
@@ -35,7 +40,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
         <h2 className="font-semibold">Items</h2>
         <ul className="mt-3 space-y-2 text-sm">
-          {siblings.map((o: any) => (
+          {siblings.map((o: OrderRow) => (
             <li key={o.id} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <span className="break-words">{nameMap.get(o.productId) ?? "Product"}{o.productColor ? ` (${o.productColor})` : ""} × {o.quantity}</span>
               <span>{formatMoney(o.totalPrice)}</span>
@@ -45,13 +50,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <div className="mt-3 border-t border-[var(--cp-border)] pt-3 text-sm">
           {order.discountAmount > 0 && <div className="flex justify-between gap-2"><span>Discount</span><span>−{formatMoney(order.discountAmount)}</span></div>}
           <div className="flex justify-between gap-2"><span>Shipping</span><span>{order.shippingCost > 0 ? formatMoney(order.shippingCost) : "Free"}</span></div>
-          <div className="flex justify-between gap-2 font-semibold"><span>Total</span><span>{formatMoney(order.totalPrice * 0 + siblings.reduce((s: number, o: any) => s + o.totalPrice, 0) - order.discountAmount + order.shippingCost)}</span></div>
+          <div className="flex justify-between gap-2 font-semibold"><span>Total</span><span>{formatMoney(order.totalPrice * 0 + siblings.reduce((s: number, o: OrderRow) => s + o.totalPrice, 0) - order.discountAmount + order.shippingCost)}</span></div>
         </div>
       </div>
       {shipments.length > 0 && (
         <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
           <h2 className="font-semibold">Tracking</h2>
-          {shipments.map((sh: any) => (
+          {shipments.map((sh: ShipmentRow) => (
             <div key={sh.id} className="mt-3 text-sm space-y-1">
               {sh.carrierName && <p>Carrier: {sh.carrierName}</p>}
               {sh.trackingNumber && <p>Tracking: {sh.trackingNumber}</p>}

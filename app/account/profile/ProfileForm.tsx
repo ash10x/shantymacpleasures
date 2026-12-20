@@ -2,9 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { updateCustomerProfile, updateCustomerEmail, updateMarketingConsent } from "@/server/actions/customerProfile";
+import type { getCustomerProfile } from "@/server/actions/customerProfile";
+
+type ProfileData = Awaited<ReturnType<typeof getCustomerProfile>>;
+type CustomerRow = ProfileData["customer"];
+type PreferenceRow = ProfileData["preferences"];
 import { useRouter } from "next/navigation";
 
-export default function ProfileForm({ customer, preferences }: { customer: any; preferences: any }) {
+export default function ProfileForm({ customer, preferences }: { customer: CustomerRow; preferences: PreferenceRow }) {
   const [firstName, setFirstName] = useState(customer.firstName);
   const [lastName, setLastName] = useState(customer.lastName);
   const [phone, setPhone] = useState(customer.phoneNumber || "");

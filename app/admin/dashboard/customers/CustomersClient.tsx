@@ -3,10 +3,13 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateCustomerStatus } from "@/server/actions/adminCustomers";
+import type { getCustomers } from "@/server/actions/adminCustomers";
+
+type CustomerRow = Awaited<ReturnType<typeof getCustomers>>[number];
 import { formatMoney } from "@/server/lib/money";
 import Link from "next/link";
 
-export default function CustomersClient({ customers }: { customers: any[] }) {
+export default function CustomersClient({ customers }: { customers: CustomerRow[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [isPending, startTransition] = useTransition();

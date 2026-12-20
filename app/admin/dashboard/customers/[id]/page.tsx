@@ -1,4 +1,8 @@
 import { getCustomerDetail } from "@/server/actions/adminCustomers";
+import type { getCustomerDetail as GetCustomerDetail } from "@/server/actions/adminCustomers";
+
+type CustomerDetail = Awaited<ReturnType<typeof GetCustomerDetail>>;
+type OrderRow = CustomerDetail["orders"][number];
 import { formatMoney } from "@/server/lib/money";
 import Link from "next/link";
 
@@ -21,7 +25,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
       <div className="admin-panel p-6">
         <h2 className="font-semibold mb-3">Orders</h2>
         <ul className="space-y-2 text-sm">
-          {orders.map((o: any) => (
+          {orders.map((o: OrderRow) => (
             <li key={o.id} className="flex justify-between">
               <span>#{o.id} · {o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ""}</span>
               <span>{formatMoney(o.totalPrice)} · {o.status}</span>

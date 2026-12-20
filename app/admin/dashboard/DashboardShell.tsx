@@ -28,8 +28,9 @@ import {
   MessageCircle,
 } from "lucide-react";
 import type { SessionPayload } from "@/server/lib/auth";
+import type { LucideIcon } from "lucide-react";
 
-type NavItem = { href: string; label: string; icon: any; superAdminOnly?: boolean; group: string };
+type NavItem = { href: string; label: string; icon: LucideIcon; superAdminOnly?: boolean; group: string };
 const navItems: NavItem[] = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, group: "Overview" },
   { href: "/admin/dashboard/products", label: "Products", icon: Package, group: "Catalog" },

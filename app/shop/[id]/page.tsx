@@ -7,7 +7,6 @@ import ProductGallery from "./ProductGallery";
 import AddToCartButton from "./AddToCartButton";
 import WishlistButton from "@/app/components/WishlistButton";
 import ProductPrice from "./ProductPrice";
-import ShareButton from "@/app/components/ShareButton";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {

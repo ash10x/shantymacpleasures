@@ -1,7 +1,7 @@
 "use server";
 
 import db from "../index";
-import { customers, customerAddresses, customerPreferences, wishlists, wishlistItems, products } from "../schema";
+import { customers, customerAddresses, customerPreferences, wishlists, wishlistItems, products, orders } from "../schema";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { getCustomerSession } from "../lib/customerAuth";
 
@@ -55,7 +55,22 @@ export async function getAddresses() {
   return db.select().from(customerAddresses).where(eq(customerAddresses.customerId, session.id));
 }
 
-export async function addAddress(input: any) {
+export type AddressInput = {
+  label?: string;
+  recipientFirstName?: string;
+  recipientLastName?: string;
+  phoneNumber?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  stateOrProvince?: string;
+  postalCode?: string;
+  country?: string;
+  isDefaultShipping?: boolean;
+  isDefaultBilling?: boolean;
+};
+
+export async function addAddress(input: AddressInput) {
   const session = await requireCustomer();
   const [addr] = await db.insert(customerAddresses).values({
     customerId: session.id,
@@ -78,7 +93,7 @@ export async function addAddress(input: any) {
   return addr;
 }
 
-export async function updateAddress(id: number, input: any) {
+export async function updateAddress(id: number, input: AddressInput) {
   const session = await requireCustomer();
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("Invalid id");
   await db.update(customerAddresses).set({
@@ -149,11 +164,11 @@ export async function getCustomerOrders() {
   const email = customer[0]?.email;
   const { orders } = await import("../schema");
   const ords = await db.select().from(orders).where(eq(orders.customerId, session.id));
-  let byEmail: any[] = [];
+  let byEmail: (typeof orders.$inferSelect)[] = [];
   if (email) {
     byEmail = await db.select().from(orders).where(eq(orders.customerEmail, email));
   }
-  const map = new Map<number, any>();
+  const map = new Map<number, typeof orders.$inferSelect>();
   for (const o of [...ords, ...byEmail]) map.set(o.id, o);
   return [...map.values()];
 }

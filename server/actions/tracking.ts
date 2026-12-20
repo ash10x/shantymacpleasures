@@ -51,7 +51,8 @@ export async function lookupOrderTracking(orderNumber: string, email: string): P
   const code = (orderNumber || "").trim();
   if (!code) return { error: "Enter a valid order number." };
   const trimmedEmail = (email || "").trim();
-  if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return { error: "Enter a valid email address." };
+  if (!trimmedEmail) return { error: "Enter the email address used for the order." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return { error: "Enter a valid email address." };
 
   const [order] = await db.select().from(orders).where(eq(orders.orderNumber, code)).limit(1);
   if (!order) return { error: "Order not found." };

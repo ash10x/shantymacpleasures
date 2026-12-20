@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { lookupOrderTracking } from "@/server/actions/tracking";
+import type { TrackingResult } from "@/server/actions/tracking";
 import { formatMoney } from "@/server/lib/money";
-import { Package, Truck, CheckCircle2, Clock, MapPin, CreditCard, CalendarDays, AlertCircle } from "lucide-react";
+import { Truck, CheckCircle2, Clock, MapPin, AlertCircle } from "lucide-react";
 
 const STAGES = [
   { key: "placed", label: "Order Placed", desc: "Your order has been received." },
@@ -34,7 +35,8 @@ const EXCEPTIONAL = ["cancelled", "refunded", "on_hold", "payment_failed", "retu
 export default function TrackOrderClient() {
   const searchParams = useSearchParams();
   const [orderNumber, setOrderNumber] = useState(searchParams.get("order") || "");
-  const [result, setResult] = useState<any>(null);
+  const [email, setEmail] = useState("");
+  const [result, setResult] = useState<TrackingResult | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -43,7 +45,7 @@ export default function TrackOrderClient() {
     setError("");
     setResult(null);
     startTransition(async () => {
-      const res = await lookupOrderTracking(orderNumber.trim(), "");
+      const res = await lookupOrderTracking(orderNumber.trim(), email.trim());
       if ("error" in res) setError(res.error);
       else setResult(res);
     });
@@ -69,6 +71,10 @@ export default function TrackOrderClient() {
           <div>
             <label className="text-xs font-semibold uppercase tracking-wide">Order Number</label>
             <input value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" placeholder="e.g. ORD-ABCD1234" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold uppercase tracking-wide">Email Address</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 px-4 py-2.5 transition focus:border-[var(--cp-primary)] focus:ring-2 focus:ring-[var(--cp-primary)]/20 outline-none" placeholder="you@example.com" />
           </div>
           <button type="submit" disabled={isPending} className="w-full rounded-full bg-gradient-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] px-6 py-3 font-semibold text-white shadow-md transition hover:brightness-105 disabled:opacity-60">
             {isPending ? "Checking…" : "TRACK MY ORDER"}
@@ -129,7 +135,7 @@ export default function TrackOrderClient() {
             {result.shipments.length > 0 && (
               <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
                 <h2 className="text-lg font-semibold">Shipment Details</h2>
-                {result.shipments.map((sh: any) => (
+                {result.shipments.map((sh: TrackingResult["shipments"][number]) => (
                   <div key={sh.id} className="mt-4 space-y-2 text-sm">
                     {sh.carrierName && <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Carrier</span><span>{sh.carrierName}</span></div>}
                     {sh.trackingNumber && <div className="flex justify-between"><span className="text-[var(--cp-muted)]">Tracking number</span><span className="font-mono">{sh.trackingNumber}</span></div>}
@@ -137,7 +143,7 @@ export default function TrackOrderClient() {
                     {sh.trackingUrl && <a href={sh.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[var(--cp-primary)] underline">Track with carrier <Truck size={14} /></a>}
                     {sh.events.length > 0 && (
                       <ul className="mt-3 space-y-2 border-t border-[var(--cp-border)] pt-3">
-                        {sh.events.map((ev: any) => (
+                        {sh.events.map((ev: TrackingResult["shipments"][number]["events"][number]) => (
                           <li key={ev.id} className="flex gap-2 text-xs">
                             <MapPin size={12} className="mt-0.5 shrink-0 text-[var(--cp-muted)]" />
                             <div>
@@ -158,7 +164,7 @@ export default function TrackOrderClient() {
             <div className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-6 shadow-xl backdrop-blur">
               <h2 className="text-lg font-semibold">Items Purchased</h2>
               <ul className="mt-3 space-y-2 text-sm">
-                {result.items.map((it: any, i: number) => (
+                {result.items.map((it: TrackingResult["items"][number], i: number) => (
                   <li key={i} className="flex justify-between">
                     <span>{it.name}{it.color ? ` (${it.color})` : ""} × {it.quantity}</span>
                     <span>{formatMoney(it.lineTotal)}</span>

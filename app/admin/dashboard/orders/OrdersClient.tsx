@@ -4,6 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrderStatus, deleteOrder } from "@/server/actions/adminOrders";
 import { getShipmentsForOrder, createShipment, updateShipment, addTrackingEvent, deleteShipment } from "@/server/actions/adminTracking";
+import type { ShipmentInput } from "@/server/actions/adminTracking";
+import type { getShipmentsForOrder as GetShipmentsForOrder } from "@/server/actions/adminTracking";
+
+type ShipmentRow = Awaited<ReturnType<typeof GetShipmentsForOrder>>[number];
+type ShipmentEventRow = ShipmentRow["events"][number];
+type ShipmentPatch = Partial<ShipmentInput> & { customerVisibleMessage?: string; notifyCustomer?: boolean };
 import { ShoppingCart, ChevronDown, Trash2, Check, X, Loader2, Package, Truck } from "lucide-react";
 import { formatMoney } from "@/server/lib/money";
 
@@ -68,7 +74,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [trackingOrderId, setTrackingOrderId] = useState<number | null>(null);
-  const [shipments, setShipments] = useState<any[]>([]);
+  const [shipments, setShipments] = useState<ShipmentRow[]>([]);
   const [loadingShipments, setLoadingShipments] = useState(false);
   const [trackingError, setTrackingError] = useState("");
   const [newShipment, setNewShipment] = useState({ carrierName: "", trackingNumber: "", trackingUrl: "", shipmentStatus: "pending", shippedAt: "", estimatedDeliveryAt: "", deliveredAt: "", internalNotes: "", customerVisibleMessage: "", notifyCustomer: false });
@@ -124,7 +130,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
     });
   };
 
-  const handleUpdateShipment = (shipmentId: number, patch: any) => {
+  const handleUpdateShipment = (shipmentId: number, patch: ShipmentPatch) => {
     setTrackingError("");
     startTransition(async () => {
       try {
@@ -344,7 +350,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
             ) : (
               <div className="mt-4 space-y-6">
                 {shipments.length === 0 && <p className="text-sm text-slate-500">No shipments yet.</p>}
-                {shipments.map((sh: any) => (
+                {shipments.map((sh: ShipmentRow) => (
                   <div key={sh.id} className="rounded-xl border border-slate-200 p-4">
                     <div className="flex items-center justify-between">
                       <p className="font-medium">Shipment #{sh.id}</p>
@@ -383,7 +389,7 @@ export default function OrdersClient({ orders }: { orders: Order[] }) {
                     </div>
                     {sh.events?.length > 0 && (
                       <ul className="mt-3 space-y-1 text-xs text-slate-500">
-                        {sh.events.map((ev: any) => (
+                        {sh.events.map((ev: ShipmentEventRow) => (
                           <li key={ev.id}>{ev.status} — {ev.description} ({ev.eventTimestamp ? new Date(ev.eventTimestamp).toLocaleString() : ""})</li>
                         ))}
                       </ul>

@@ -2,12 +2,15 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { getWishlist, removeFromWishlist } from "@/server/actions/customerProfile";
+import type { getWishlist as GetWishlist } from "@/server/actions/customerProfile";
+
+type WishlistItem = Awaited<ReturnType<typeof GetWishlist>>["items"][number];
 import { formatMoney } from "@/server/lib/money";
 import Link from "next/link";
 import { useCart } from "@/app/context/cartContext";
 
 export default function WishlistPage() {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<WishlistItem[]>([]);
   const [isPending, startTransition] = useTransition();
   const { addToCart } = useCart();
 

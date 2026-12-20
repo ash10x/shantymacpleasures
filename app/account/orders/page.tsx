@@ -1,4 +1,7 @@
 import { getCustomerOrders } from "@/server/actions/customerProfile";
+import type { orders } from "@/server/schema";
+
+type OrderRow = typeof orders.$inferSelect;
 import { formatMoney } from "@/server/lib/money";
 import Link from "next/link";
 
@@ -16,10 +19,10 @@ export default async function OrdersPage() {
         </h1>
       </div>
       {orders.length === 0 ? (
-        <p className="text-sm text-[var(--cp-muted)]">You haven't placed any orders yet. Your next favorite discovery could be just around the corner.</p>
+        <p className="text-sm text-[var(--cp-muted)]">You haven&apos;t placed any orders yet. Your next favorite discovery could be just around the corner.</p>
       ) : (
         <div className="space-y-3">
-          {orders.map((o: any) => (
+          {orders.map((o: OrderRow) => (
             <div key={o.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-4 text-sm shadow-md backdrop-blur transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">Order #{o.orderNumber}</p>

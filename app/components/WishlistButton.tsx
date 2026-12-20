@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { addToWishlist, removeFromWishlist, getWishlist } from "@/server/actions/customerProfile";
+import type { getWishlist as GetWishlist } from "@/server/actions/customerProfile";
+
+type WishlistRow = Awaited<ReturnType<typeof GetWishlist>>["items"][number];
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -15,7 +18,7 @@ export default function WishlistButton({ productId }: { productId: number }) {
     getWishlist()
       .then((r) => {
         if (cancelled) return;
-        const ids = (r.items || []).map((row: any) => row.product?.id ?? row.item?.productId);
+        const ids = (r.items || []).map((row: WishlistRow) => row.product?.id ?? row.item?.productId);
         setLiked(ids.includes(productId));
       })
       .catch(() => {});

@@ -1,5 +1,8 @@
 import { getCustomerSession } from "@/server/lib/customerAuth";
 import { getCustomerProfile, getCustomerOrders, getAddresses } from "@/server/actions/customerProfile";
+import type { orders } from "@/server/schema";
+
+type OrderRow = typeof orders.$inferSelect;
 import { formatMoney } from "@/server/lib/money";
 import Link from "next/link";
 import { ShoppingBag, Truck, CheckCircle2, MapPin, User, Heart, Settings as SettingsIcon, ArrowRight, Package } from "lucide-react";
@@ -11,8 +14,8 @@ export default async function AccountDashboardPage() {
   const orders = await getCustomerOrders();
   const addresses = await getAddresses();
   const totalOrders = orders.length;
-  const active = orders.filter((o: any) => ["pending", "processing", "shipped", "in_transit", "out_for_delivery", "partially_shipped"].includes(o.status)).length;
-  const delivered = orders.filter((o: any) => o.status === "delivered").length;
+  const active = orders.filter((o: OrderRow) => ["pending", "processing", "shipped", "in_transit", "out_for_delivery", "partially_shipped"].includes(o.status)).length;
+  const delivered = orders.filter((o: OrderRow) => o.status === "delivered").length;
 
   const stats = [
     { label: "Total Orders", value: totalOrders, icon: ShoppingBag, from: "from-[var(--cp-cta-from)]", to: "to-[var(--cp-cta-to)]" },
@@ -86,10 +89,10 @@ export default async function AccountDashboardPage() {
           </Link>
         </div>
         {orders.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--cp-muted)]">You haven't placed any orders yet. Your next favorite discovery could be just around the corner.</p>
+          <p className="mt-4 text-sm text-[var(--cp-muted)]">You haven&apos;t placed any orders yet. Your next favorite discovery could be just around the corner.</p>
         ) : (
           <ul className="mt-4 space-y-3">
-            {orders.slice(0, 5).map((o: any) => (
+            {orders.slice(0, 5).map((o: OrderRow) => (
               <li
                 key={o.id}
                 className="flex flex-col gap-3 rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-surface)]/60 p-4 text-sm transition hover:border-[var(--cp-primary)]/40 sm:flex-row sm:items-center sm:justify-between"
