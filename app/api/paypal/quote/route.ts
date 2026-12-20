@@ -6,7 +6,7 @@ import { resolveShippingOption } from "@/server/lib/shipping";
 
 export async function POST(request: Request) {
   try {
-    const limited = checkRateLimit(request, "paypal-quote", 40, 60_000);
+    const limited = await checkRateLimit(request, "paypal-quote", 40, 60_000);
     if (limited) return limited;
     const body = await request.json();
     if (!Array.isArray(body.cart) || body.cart.length < 1 || body.cart.length > 50) return Response.json({ error: "Cart is empty or invalid." }, { status: 400 });

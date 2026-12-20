@@ -20,7 +20,7 @@ async function rateLimit(bucket: string, limit = 10) {
   try {
     const h = await headers();
     const req = new Request("http://local", { headers: h as HeadersInit });
-    return checkRateLimit(req, bucket, limit, 60_000);
+    return await checkRateLimit(req, bucket, limit, 60_000);
   } catch { return null; }
 }
 

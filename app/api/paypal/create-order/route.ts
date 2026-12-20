@@ -12,7 +12,7 @@ type CreateResult = { id: string; status: string };
 export async function POST(request: Request) {
   let requestId = "";
   try {
-    const limited = checkRateLimit(request, "paypal-create", 12, 60_000);
+    const limited = await checkRateLimit(request, "paypal-create", 12, 60_000);
     if (limited) return limited;
     if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Invalid request origin." }, { status: 403 });
     const input = await request.json();

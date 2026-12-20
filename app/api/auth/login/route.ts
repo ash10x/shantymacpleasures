@@ -7,7 +7,7 @@ import { signToken } from "@/server/lib/auth";
 import { checkRateLimit } from "@/server/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "admin-login", 10, 15 * 60_000);
+  const limited = await checkRateLimit(req, "admin-login", 10, 15 * 60_000);
   if (limited) return limited;
   let stage = "parse_request";
   try {

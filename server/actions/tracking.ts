@@ -42,7 +42,7 @@ export async function lookupOrderTracking(orderNumber: string, email: string): P
   try {
     const h = await headers();
     const req = new Request("http://local", { headers: h as HeadersInit });
-    const rl = checkRateLimit(req, "track-order", 10, 60_000);
+    const rl = await checkRateLimit(req, "track-order", 10, 60_000);
     if (rl) return { error: "Too many requests. Please wait and try again." };
   } catch {
     // ignore

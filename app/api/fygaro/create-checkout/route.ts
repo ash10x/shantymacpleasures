@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const limited = checkRateLimit(request, "fygaro-create", 8, 60_000);
+    const limited = await checkRateLimit(request, "fygaro-create", 8, 60_000);
     if (limited) return limited;
     if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Invalid request origin." }, { status: 403 });
     const config = fygaroConfig();

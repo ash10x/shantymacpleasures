@@ -335,6 +335,14 @@ async function main() {
     "created_at" timestamp NOT NULL DEFAULT now()
   )`;
 
+  // 0018 – distributed rate limiting counters (shared across instances).
+  await sql`CREATE TABLE IF NOT EXISTS "rate_limits" (
+    "key" varchar(255) PRIMARY KEY,
+    "window_start" timestamp NOT NULL DEFAULT now(),
+    "count" integer NOT NULL DEFAULT 0
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS rate_limits_window_start_idx ON rate_limits (window_start)`;
+
   console.log("All migrations applied.");
 }
 

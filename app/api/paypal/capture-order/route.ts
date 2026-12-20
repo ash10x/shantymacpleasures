@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   let paypalOrderId = "";
   let captureVerified = false;
   try {
-    const limited = checkRateLimit(request, "paypal-capture", 12, 60_000);
+    const limited = await checkRateLimit(request, "paypal-capture", 12, 60_000);
     if (limited) return limited;
     if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Invalid request origin." }, { status: 403 });
     const body = await request.json();

@@ -320,6 +320,12 @@ export const notificationRecords = pgTable("notification_records", {
   uniqueIndex("notification_records_unique").on(table.orderId, table.notificationType, table.shipmentId),
 ]);
 
+export const rateLimits = pgTable("rate_limits", {
+  key: varchar("key", { length: 255 }).primaryKey(),
+  windowStart: timestamp("window_start").notNull().defaultNow(),
+  count: integer().notNull().default(0),
+});
+
 export const seasonalCampaigns = pgTable("seasonal_campaigns", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 180 }).notNull(),

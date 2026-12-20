@@ -10,7 +10,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   return (
     <AccountFrame>
       <AccountSidebar />
-      <section>{children}</section>
+      <section className="min-w-0 overflow-x-hidden">{children}</section>
     </AccountFrame>
   );
 }

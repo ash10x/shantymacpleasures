@@ -15,7 +15,7 @@ const nav = [
 export default function AccountSidebar() {
   const pathname = usePathname();
   return (
-    <aside className="rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-3 shadow-xl backdrop-blur md:p-4">
+    <aside className="min-w-0 rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-card)]/80 p-3 shadow-xl backdrop-blur md:p-4">
       <div className="mb-2 px-2 md:mb-3">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--cp-primary)]">My Account</p>
       </div>

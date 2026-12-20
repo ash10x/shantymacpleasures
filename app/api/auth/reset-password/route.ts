@@ -11,7 +11,7 @@ function hashToken(token: string) {
 }
 
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "admin-password-reset-complete", 10, 15 * 60_000);
+  const limited = await checkRateLimit(req, "admin-password-reset-complete", 10, 15 * 60_000);
   if (limited) return limited;
   try {
     const { token, password } = await req.json();
