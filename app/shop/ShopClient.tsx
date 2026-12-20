@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import CatalogImage from "@/app/components/CatalogImage";
+import ShareButton from "@/app/components/ShareButton";
 import Link from "next/link";
 import { ArrowDownWideNarrow, Check, Filter, Search, X } from "lucide-react";
 import { useCart } from "../context/cartContext";
@@ -127,13 +128,22 @@ export default function ShopClient({ products, categories, initialCategory = "Al
     else if (!quickView) requestAnimationFrame(() => returnFocusRef.current?.focus());
   }, [filtersOpen, quickView]);
 
+  const colorImageFor = (product: Product, color: string) => {
+    const colorImages = (product as { colorImages?: unknown }).colorImages;
+    if (color && colorImages && typeof colorImages === "object" && !Array.isArray(colorImages)) {
+      const url = (colorImages as Record<string, unknown>)[color];
+      if (typeof url === "string" && url.trim() !== "") return url;
+    }
+    return product.image;
+  };
+
   const addProduct = (product: Product, quantity = 1, color = "") => {
     if (product.quantity <= 0 || quantity < 1 || quantity > product.quantity) return;
     if (product.colors.length > 0 && !color) {
       openQuickView(product);
       return;
     }
-    addToCart({ id: product.id, name: product.name, price: product.price, image: product.image, color }, quantity);
+    addToCart({ id: product.id, name: product.name, price: product.price, image: colorImageFor(product, color), color }, quantity);
     setAddedProductId(product.id);
     window.dispatchEvent(new Event("open-cart"));
     setTimeout(() => setAddedProductId((current) => current === product.id ? null : current), 1600);
@@ -237,6 +247,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
                   <div className="mt-3 flex items-center gap-3">
                     <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="min-h-10 flex-1 border border-[var(--cp-primary)] px-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--cp-heading)] transition-colors hover:bg-[var(--cp-primary)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-400 disabled:hover:bg-transparent disabled:hover:text-stone-400 sm:text-[10px]">{addedProductId === product.id ? <span className="inline-flex items-center gap-1"><Check size={13}/> Added</span> : product.quantity > 0 ? "Add to bag" : "Sold out"}</button>
                     <Link href={`/shop/${product.id}`} className="hidden text-[10px] uppercase tracking-[0.12em] text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--cp-primary)] sm:inline">Details</Link>
+                    <ShareButton url={`/shop/${product.id}`} title={product.name} className="ml-auto" />
                   </div>
                 </div>
               </article>
@@ -272,9 +283,10 @@ export default function ShopClient({ products, categories, initialCategory = "Al
         {quickView && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickView(null); }}>
           <motion.section data-shop-dialog role="dialog" aria-modal="true" aria-labelledby="quick-view-title" initial={{ opacity: 0, y: reduceMotion ? 0 : 14, scale: reduceMotion ? 1 : 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: reduceMotion ? 0 : 10 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="scrollbar-hide relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-surface)] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.45)] md:grid-cols-2">
             <button ref={closeQuickViewRef} type="button" onClick={() => setQuickView(null)} aria-label="Close quick view" className="absolute right-3 top-3 z-10 bg-[var(--cp-surface)]/90 p-2 text-[var(--cp-heading)] focus-visible:outline-2 focus-visible:outline-[var(--cp-primary)]"><X size={20}/></button>
-            <div className="relative min-h-64 bg-[var(--cp-surface)] sm:min-h-80 md:min-h-[520px]"><CatalogImage src={quickView.image} alt={quickView.imageAlt?.trim() || quickView.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-8"/></div>
+            <div className="relative min-h-64 bg-[var(--cp-surface)] sm:min-h-80 md:min-h-[520px]"><CatalogImage src={selectedColor && colorImageFor(quickView, selectedColor) ? colorImageFor(quickView, selectedColor) : quickView.image} alt={quickView.imageAlt?.trim() || quickView.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-8"/></div>
             <div className="flex flex-col p-6 sm:p-9 md:justify-center md:p-12"><p className="text-[10px] uppercase tracking-[0.2em] text-[var(--cp-primary)]">{quickView.category}</p><h2 id="quick-view-title" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">{quickView.name}</h2><p className="mt-4 text-lg tabular-nums">{formatMoney(quickView.price).replace(/JMD\s*/, "$")}</p><p className="mt-5 line-clamp-5 text-sm leading-7 text-stone-600">{quickView.description}</p>
               {quickView.colors.length > 0 && <label className="mt-5 block text-xs uppercase tracking-[0.12em] text-stone-600">Choose a color<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} className="mt-2 h-11 w-full border border-[var(--cp-border)] bg-transparent px-3 text-sm normal-case tracking-normal text-[var(--cp-heading)]"><option value="">Select a color</option>{quickView.colors.map((color) => <option key={color} value={color}>{color}</option>)}</select></label>}
+              {selectedColor && colorImageFor(quickView, selectedColor) !== quickView.image && <img src={colorImageFor(quickView, selectedColor)} alt={selectedColor} className="mt-3 h-40 w-full rounded-xl border border-[var(--cp-border)] object-contain bg-[var(--cp-surface)] p-2" />}
               <p className={`mt-4 text-xs uppercase tracking-[0.12em] ${quickView.quantity > 0 ? "text-stone-500" : "text-[var(--cp-primary-dark)]"}`}>{quickView.quantity > 0 ? `${quickView.quantity} available` : "Currently unavailable"}</p>
               {quickView.quantity > 0 && <label className="mt-5 flex items-center gap-4 text-xs uppercase tracking-[0.12em] text-stone-600">Quantity<input type="number" min={1} max={Math.min(99, quickView.quantity)} value={quickQuantity} onChange={(event) => setQuickQuantity(Math.min(Math.min(99, quickView.quantity), Math.max(1, Number(event.target.value) || 1)))} className="h-11 w-20 border border-[var(--cp-border)] bg-transparent px-3 text-sm text-[var(--cp-heading)]"/></label>}
               <button type="button" disabled={quickView.quantity <= 0 || (quickView.colors.length > 0 && !selectedColor)} onClick={() => addProduct(quickView, quickQuantity, selectedColor)} className="mt-6 min-h-12 w-full bg-[var(--cp-primary)] px-5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[var(--cp-primary-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] disabled:cursor-not-allowed disabled:bg-stone-300">{quickView.quantity <= 0 ? "Sold out" : quickView.colors.length > 0 && !selectedColor ? "Choose a color" : "Add to bag"}</button>

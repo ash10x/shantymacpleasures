@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { getProducts } from "@/server/actions/getProducts";
 import { getProductCategories } from "@/server/actions/adminCategories";
 import ShopClient from "./ShopClient";

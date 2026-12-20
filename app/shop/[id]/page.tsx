@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getProductById } from "../../../server/actions/getProducts";
@@ -5,6 +7,7 @@ import ProductGallery from "./ProductGallery";
 import AddToCartButton from "./AddToCartButton";
 import WishlistButton from "@/app/components/WishlistButton";
 import ProductPrice from "./ProductPrice";
+import ShareButton from "@/app/components/ShareButton";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -29,7 +32,8 @@ export default async function ProductPage({
 
   if (!product) notFound();
 
-  const galleryImages = [product.image, ...(Array.isArray(product.images) ? product.images : [])].filter((url, index, list) => Boolean(url) && list.indexOf(url) === index);
+  const colorImageUrls = Object.values(product.colorImages ?? {}).filter((url): url is string => typeof url === "string" && url.trim() !== "");
+  const galleryImages = [product.image, ...(Array.isArray(product.images) ? product.images : []), ...colorImageUrls].filter((url, index, list) => Boolean(url) && list.indexOf(url) === index);
 
   const productSchema = {
     "@context": "https://schema.org",
@@ -113,6 +117,7 @@ export default async function ProductPage({
               colorImages={product.colorImages ?? {}}
             />
             <WishlistButton productId={product.id} />
+            <ShareButton url={`/shop/${product.id}`} title={product.name} />
           </div>
         </div>
       </div>

@@ -21,6 +21,7 @@ export default function ProductGallery({ images, videos = [], alt }: { images: s
           <video
             src={selected.url}
             controls
+            muted
             playsInline
             className="h-full w-full object-contain p-6"
           />
