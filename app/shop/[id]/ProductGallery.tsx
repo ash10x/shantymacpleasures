@@ -1,17 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CatalogImage from "@/app/components/CatalogImage";
 
 type MediaItem = { type: "image" | "video"; url: string };
 
-export default function ProductGallery({ images, videos = [], alt }: { images: string[]; videos?: string[]; alt: string }) {
+export default function ProductGallery({ images, videos = [], alt, colorImages = {} }: { images: string[]; videos?: string[]; alt: string; colorImages?: Record<string, string> }) {
   const media: MediaItem[] = [
     ...images.map((url) => ({ type: "image" as const, url })),
     ...videos.map((url) => ({ type: "video" as const, url })),
   ];
   const galleryMedia = media.length > 0 ? media : [{ type: "image" as const, url: "" }];
   const [selectedIndex, setSelectedIndex] = useState(0);
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const color = (event as CustomEvent<string>).detail;
+      const url = colorImages?.[color];
+      if (typeof url !== "string") return;
+      const index = galleryMedia.findIndex((item) => item.type === "image" && item.url === url);
+      if (index >= 0) setSelectedIndex(index);
+    };
+    window.addEventListener("product-color-change", handler);
+    return () => window.removeEventListener("product-color-change", handler);
+  }, [colorImages, galleryMedia]);
   const selected = galleryMedia[selectedIndex] ?? galleryMedia[0];
 
   return (

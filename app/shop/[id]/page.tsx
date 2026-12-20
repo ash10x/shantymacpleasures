@@ -80,9 +80,12 @@ export default async function ProductPage({
       <div className="pointer-events-none absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-[var(--cp-accent)]/20 blur-[80px] sm:-right-32 sm:h-112 sm:w-md sm:blur-[120px]" />
 
       <div className="relative grid grid-cols-1 gap-0 overflow-hidden rounded-2xl border border-[var(--cp-border)] bg-[var(--cp-card)]/90 shadow-xl backdrop-blur sm:rounded-3xl md:grid-cols-2">
+        <div className="absolute right-3 top-3 z-20">
+          <WishlistButton productId={product.id} />
+        </div>
         {/* Product image gallery */}
         <div className="bg-[var(--cp-surface)] p-4 sm:p-8 md:p-10">
-          <ProductGallery images={galleryImages} videos={Array.isArray(product.videos) ? product.videos : []} alt={product.imageAlt?.trim() || product.name} />
+          <ProductGallery images={galleryImages} videos={Array.isArray(product.videos) ? product.videos : []} alt={product.imageAlt?.trim() || product.name} colorImages={product.colorImages ?? {}} />
         </div>
 
         {/* Product details */}
@@ -116,8 +119,6 @@ export default async function ProductPage({
               colors={product.colors}
               colorImages={product.colorImages ?? {}}
             />
-            <WishlistButton productId={product.id} />
-            <ShareButton url={`/shop/${product.id}`} title={product.name} />
           </div>
         </div>
       </div>

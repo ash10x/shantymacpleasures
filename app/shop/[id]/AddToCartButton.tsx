@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { useCart } from "../../context/cartContext";
 import { useState } from "react";
+import ShareButton from "@/app/components/ShareButton";
 
 interface Props {
   id: number;
@@ -22,12 +23,21 @@ export default function AddToCartButton({ id, name, price, image, quantity, colo
 
   return (
     <div className="space-y-3">
-    {colors.length > 0 && <label className="block text-sm font-medium text-[var(--cp-text)]">Choose a color
-      <select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-card)] px-3.5 py-3 text-base focus:border-[var(--cp-primary)] focus:outline-none sm:text-sm">
-        <option value="">Select a color</option>
-        {colors.map((color) => <option key={color} value={color}>{color}</option>)}
-      </select>
-    </label>}
+    {colors.length > 0 ? (
+      <div className="flex items-end gap-3">
+        <label className="block flex-1 text-sm font-medium text-[var(--cp-text)]">Choose a color
+          <select value={selectedColor} onChange={(event) => { setSelectedColor(event.target.value); window.dispatchEvent(new CustomEvent("product-color-change", { detail: event.target.value })); }} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--cp-border)] bg-[var(--cp-card)] px-3.5 py-3 text-base focus:border-[var(--cp-primary)] focus:outline-none sm:text-sm">
+            <option value="">Select a color</option>
+            {colors.map((color) => <option key={color} value={color}>{color}</option>)}
+          </select>
+        </label>
+        <ShareButton url={`/shop/${id}`} title={name} />
+      </div>
+    ) : (
+      <div className="flex justify-end">
+        <ShareButton url={`/shop/${id}`} title={name} />
+      </div>
+    )}
     {selectedColor && colorImages?.[selectedColor] && (
       <img src={colorImages[selectedColor]} alt={selectedColor} className="h-40 w-full rounded-xl border border-[var(--cp-border)] object-contain bg-[var(--cp-surface)] p-2" />
     )}
