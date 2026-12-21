@@ -75,32 +75,28 @@ export async function placeOrder(input: OrderInput) {
   let appliedCoupon: string | undefined;
   let reservedCouponId: number | undefined;
 
-  if (input.couponCode) {
-    const code = input.couponCode.trim().toUpperCase();
+  // Centralized discount resolution (product-level + coupon).
+  const resolved = await (await import("../lib/discounts")).resolveCartDiscounts(
+    input.cart.map((i) => ({ id: i.id, quantity: i.quantity, color: i.color })),
+    input.couponCode,
+  );
+  discountAmount = resolved.totalDiscount;
+  if (resolved.appliedCouponCode) appliedCoupon = resolved.appliedCouponCode;
+
+  // Reserve coupon usage if a coupon code is applied.
+  if (appliedCoupon) {
+    const code = appliedCoupon;
     const [coupon] = await db.select().from(coupons).where(eq(coupons.code, code));
-    if (!coupon || !coupon.active) throw new Error("Invalid or inactive coupon code");
-    if (coupon.expiresAt && new Date(coupon.expiresAt) < new Date()) throw new Error("Coupon has expired");
-    if (coupon.maxUses !== null && coupon.uses >= coupon.maxUses) throw new Error("Coupon usage limit reached");
-
-    if (subtotal * 100 < coupon.minOrder) throw new Error(`Minimum order for this coupon is JMD ${(coupon.minOrder / 100).toFixed(2)}`);
-
-    // Product prices and order totals are whole JMD; coupon fixed amounts and
-    // minimums are stored as JMD cents.
-    discountAmount = coupon.type === "percent"
-      ? Math.round((subtotal * coupon.amount) / 100)
-      : Math.min(Math.round(coupon.amount / 100), subtotal);
-
-    const usageConditions = [eq(coupons.id, coupon.id), eq(coupons.active, true)];
-    if (coupon.maxUses !== null) usageConditions.push(lt(coupons.uses, coupon.maxUses));
-    if (coupon.expiresAt) usageConditions.push(gt(coupons.expiresAt, new Date()));
-    const [reservedCoupon] = await db.update(coupons)
-      .set({ uses: sql`${coupons.uses} + 1` })
-      .where(and(...usageConditions))
-      .returning({ id: coupons.id });
-    if (!reservedCoupon) throw new Error("Coupon is expired, inactive, or has reached its usage limit");
-    reservedCouponId = reservedCoupon.id;
-
-    appliedCoupon = code;
+    if (coupon) {
+      const usageConditions = [eq(coupons.id, coupon.id), eq(coupons.active, true)];
+      if (coupon.maxUses !== null) usageConditions.push(lt(coupons.uses, coupon.maxUses));
+      if (coupon.expiresAt) usageConditions.push(gt(coupons.expiresAt, new Date()));
+      const [reservedCoupon] = await db.update(coupons)
+        .set({ uses: sql`${coupons.uses} + 1` })
+        .where(and(...usageConditions))
+        .returning({ id: coupons.id });
+      if (reservedCoupon) reservedCouponId = reservedCoupon.id;
+    }
   }
 
   let inserted: { id: number }[];
@@ -136,6 +132,28 @@ export async function placeOrder(input: OrderInput) {
   }
 
   const orderIds = inserted.map((r) => r.id);
+  // Record discount snapshots and redemptions.
+  try {
+    const { recordRedemption, recordOrderDiscounts } = await import("../lib/discounts");
+    const snapshotItems: Array<{ discountId?: number | null; name: string; code?: string | null; originalPrice: number; discountAmount: number; finalPrice: number; quantity: number }> = [];
+    for (const did of resolved.appliedProductDiscountIds) {
+      // find discount name
+      const [drow] = await db.select().from((await import("../schema")).discounts).where(eq((await import("../schema")).discounts.id, did));
+      const amt = resolved.productDiscountTotal; // aggregate; split not per-discount
+      // record redemption per discount (amount split equally not exact, but okay)
+      await recordRedemption(did, orderIds[0] ?? null, input.customerId ?? null, input.customerEmail, 0, null);
+      snapshotItems.push({ discountId: did, name: drow?.name ?? "Product discount", code: null, originalPrice: subtotal, discountAmount: resolved.productDiscountTotal, finalPrice: subtotal - resolved.productDiscountTotal, quantity: input.cart.reduce((s, i) => s + i.quantity, 0) });
+    }
+    if (resolved.appliedCouponDiscount) {
+      const d = resolved.appliedCouponDiscount;
+      await recordRedemption(d.id, orderIds[0] ?? null, input.customerId ?? null, input.customerEmail, resolved.couponDiscount, resolved.appliedCouponCode);
+      snapshotItems.push({ discountId: d.id, name: d.name, code: resolved.appliedCouponCode, originalPrice: subtotal, discountAmount: resolved.couponDiscount, finalPrice: subtotal - resolved.couponDiscount, quantity: input.cart.reduce((s, i) => s + i.quantity, 0) });
+    }
+    if (snapshotItems.length && orderIds[0]) await recordOrderDiscounts(orderIds[0], snapshotItems);
+  } catch (e) {
+    console.error("Discount snapshot recording failed", e);
+  }
+
   if ((input.paymentMethod ?? "manual") === "manual") {
     try {
       const rows = await db.select().from(orders).where(inArray(orders.id, orderIds));

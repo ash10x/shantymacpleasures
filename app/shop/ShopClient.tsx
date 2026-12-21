@@ -11,9 +11,9 @@ import { formatMoney } from "@/server/lib/money";
 import type { products } from "@/server/schema";
 import type { ProductCategory } from "@/server/actions/adminCategories";
 
-type Product = typeof products.$inferSelect;
+type Product = typeof products.$inferSelect & { salePrice?: number | null; savingsPercent?: number; discountName?: string };
 type SortMode = "featured" | "price-asc" | "price-desc";
-type Availability = "all" | "in-stock";
+type Availability = "all" | "in-stock" | "on-sale";
 const ITEMS_PER_PAGE = 12;
 
 interface Props {
@@ -47,16 +47,19 @@ export default function ShopClient({ products, categories, initialCategory = "Al
     const filtered = products.filter((product) => {
       const matchesQuery = !query || `${product.name} ${product.category} ${product.colors.join(" ")} ${product.description}`.toLocaleLowerCase().includes(query);
       const matchesCategory = category === "All" || product.category === category;
-      const matchesStock = availability === "all" || product.quantity > 0;
-      const displayPrice = product.price;
+      const matchesStock = availability === "all" || availability === "on-sale" || product.quantity > 0;
+      const matchesSale = availability !== "on-sale" || (product.salePrice !== null && product.salePrice !== undefined && product.salePrice < product.price);
+      const displayPrice = product.salePrice ?? product.price;
       const matchesMin = min === null || !Number.isFinite(min) || displayPrice >= min;
       const matchesMax = max === null || !Number.isFinite(max) || displayPrice <= max;
-      return matchesQuery && matchesCategory && matchesStock && matchesMin && matchesMax;
+      return matchesQuery && matchesCategory && matchesStock && matchesSale && matchesMin && matchesMax;
     });
 
     return filtered.sort((a, b) => {
-      if (sortMode === "price-asc") return a.price - b.price;
-      if (sortMode === "price-desc") return b.price - a.price;
+      const pa = a.salePrice ?? a.price;
+      const pb = b.salePrice ?? b.price;
+      if (sortMode === "price-asc") return pa - pb;
+      if (sortMode === "price-desc") return pb - pa;
       return Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name);
     });
   }, [products, search, category, availability, minPrice, maxPrice, sortMode]);
@@ -143,7 +146,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
       openQuickView(product);
       return;
     }
-    addToCart({ id: product.id, name: product.name, price: product.price, image: colorImageFor(product, color), color }, quantity);
+    addToCart({ id: product.id, name: product.name, price: (product.salePrice ?? product.price), image: colorImageFor(product, color), color }, quantity);
     setAddedProductId(product.id);
     window.dispatchEvent(new Event("open-cart"));
     setTimeout(() => setAddedProductId((current) => current === product.id ? null : current), 1600);
@@ -168,6 +171,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
         <select value={availability} onChange={(event) => { setAvailability(event.target.value as Availability); setPage(1); }} className="h-11 min-w-28 border-b border-stone-300 bg-transparent px-1 text-sm outline-none focus:border-stone-900">
           <option value="all">All products</option>
           <option value="in-stock">In stock</option>
+          <option value="on-sale">On sale</option>
         </select>
       </label>
       <div className="flex items-center gap-2">
@@ -243,7 +247,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
                   <p className="truncate text-[9px] uppercase tracking-[0.16em] text-stone-500 sm:text-[10px]">{product.category}</p>
                   <Link href={`/shop/${product.id}`} className="mt-1 block"><h3 className="product-card-title font-sans text-base font-semibold leading-snug text-[var(--cp-text)] transition-colors group-hover:text-[var(--cp-primary-dark)] sm:text-lg">{product.name}</h3></Link>
                   {product.colors.length > 0 && <p className="mt-1 text-xs text-stone-500">{product.colors.length} colors available</p>}
-                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><p className="text-sm font-medium tabular-nums text-[var(--cp-heading)] sm:text-base">{formatMoney(product.price).replace(/JMD\s*/, "$")}</p><span className={`text-[9px] uppercase tracking-[0.1em] ${product.quantity > 0 ? "text-stone-500" : "text-stone-400"}`}>{product.quantity > 0 ? "In stock" : "Unavailable"}</span></div>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><p className="text-sm font-medium tabular-nums text-[var(--cp-heading)] sm:text-base">{product.salePrice ? <><span className="text-stone-400 line-through mr-2 text-xs">{formatMoney(product.price).replace(/JMD\s*/, "$")}</span>{formatMoney(product.salePrice).replace(/JMD\s*/, "$")}</> : formatMoney(product.price).replace(/JMD\s*/, "$")}{product.savingsPercent ? <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-bold text-red-600">{product.savingsPercent}% OFF</span> : null}</p><span className={`text-[9px] uppercase tracking-[0.1em] ${product.quantity > 0 ? "text-stone-500" : "text-stone-400"}`}>{product.quantity > 0 ? "In stock" : "Unavailable"}</span></div>
                   <div className="mt-3 flex items-center gap-3">
                     <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="min-h-10 flex-1 border border-[var(--cp-primary)] px-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--cp-heading)] transition-colors hover:bg-[var(--cp-primary)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-primary)] disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-400 disabled:hover:bg-transparent disabled:hover:text-stone-400 sm:text-[10px]">{addedProductId === product.id ? <span className="inline-flex items-center gap-1"><Check size={13}/> Added</span> : product.quantity > 0 ? "Add to bag" : "Sold out"}</button>
                     <Link href={`/shop/${product.id}`} className="hidden text-[10px] uppercase tracking-[0.12em] text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--cp-primary)] sm:inline">Details</Link>
@@ -284,7 +288,7 @@ export default function ShopClient({ products, categories, initialCategory = "Al
           <motion.section data-shop-dialog role="dialog" aria-modal="true" aria-labelledby="quick-view-title" initial={{ opacity: 0, y: reduceMotion ? 0 : 14, scale: reduceMotion ? 1 : 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: reduceMotion ? 0 : 10 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="scrollbar-hide relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-[var(--cp-border)] bg-[var(--cp-surface)] shadow-[0_30px_70px_-20px_rgba(0,0,0,0.45)] md:grid-cols-2">
             <button ref={closeQuickViewRef} type="button" onClick={() => setQuickView(null)} aria-label="Close quick view" className="absolute right-3 top-3 z-10 bg-[var(--cp-surface)]/90 p-2 text-[var(--cp-heading)] focus-visible:outline-2 focus-visible:outline-[var(--cp-primary)]"><X size={20}/></button>
             <div className="relative min-h-64 bg-[var(--cp-surface)] sm:min-h-80 md:min-h-[520px]"><CatalogImage src={selectedColor && colorImageFor(quickView, selectedColor) ? colorImageFor(quickView, selectedColor) : quickView.image} alt={quickView.imageAlt?.trim() || quickView.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-8"/></div>
-            <div className="flex flex-col p-6 sm:p-9 md:justify-center md:p-12"><p className="text-[10px] uppercase tracking-[0.2em] text-[var(--cp-primary)]">{quickView.category}</p><h2 id="quick-view-title" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">{quickView.name}</h2><p className="mt-4 text-lg tabular-nums">{formatMoney(quickView.price).replace(/JMD\s*/, "$")}</p><p className="mt-5 line-clamp-5 text-sm leading-7 text-stone-600">{quickView.description}</p>
+            <div className="flex flex-col p-6 sm:p-9 md:justify-center md:p-12"><p className="text-[10px] uppercase tracking-[0.2em] text-[var(--cp-primary)]">{quickView.category}</p><h2 id="quick-view-title" className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">{quickView.name}</h2><p className="mt-4 text-lg tabular-nums">{quickView.salePrice ? <><span className="text-stone-400 line-through mr-2 text-sm">{formatMoney(quickView.price).replace(/JMD\s*/, "$")}</span>{formatMoney(quickView.salePrice).replace(/JMD\s*/, "$")}</> : formatMoney(quickView.price).replace(/JMD\s*/, "$")}{quickView.savingsPercent ? <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">{quickView.savingsPercent}% OFF</span> : null}</p><p className="mt-5 line-clamp-5 text-sm leading-7 text-stone-600">{quickView.description}</p>
               {quickView.colors.length > 0 && <label className="mt-5 block text-xs uppercase tracking-[0.12em] text-stone-600">Choose a color<select value={selectedColor} onChange={(event) => setSelectedColor(event.target.value)} className="mt-2 h-11 w-full border border-[var(--cp-border)] bg-transparent px-3 text-sm normal-case tracking-normal text-[var(--cp-heading)]"><option value="">Select a color</option>{quickView.colors.map((color) => <option key={color} value={color}>{color}</option>)}</select></label>}
               {selectedColor && colorImageFor(quickView, selectedColor) !== quickView.image && <img src={colorImageFor(quickView, selectedColor)} alt={selectedColor} className="mt-3 h-40 w-full rounded-xl border border-[var(--cp-border)] object-contain bg-[var(--cp-surface)] p-2" />}
               <p className={`mt-4 text-xs uppercase tracking-[0.12em] ${quickView.quantity > 0 ? "text-stone-500" : "text-[var(--cp-primary-dark)]"}`}>{quickView.quantity > 0 ? `${quickView.quantity} available` : "Currently unavailable"}</p>

@@ -44,6 +44,7 @@ const navItems: NavItem[] = [
   { href: "/admin/dashboard/campaigns?view=campaigns", label: "Seasonal Campaigns", icon: Tag, group: "Marketing" },
   { href: "/admin/dashboard/campaigns?view=templates", label: "Campaign Templates", icon: Shapes, group: "Marketing" },
   { href: "/admin/dashboard/campaigns?view=banners", label: "Promotional Banners", icon: Images, group: "Marketing" },
+  { href: "/admin/dashboard/discounts", label: "Discounts & Promotions", icon: Tag, group: "Marketing" },
   { href: "/admin/dashboard/campaigns?view=scheduling", label: "Campaign Scheduling", icon: Activity, group: "Marketing" },
   { href: "/admin/dashboard/messages", label: "Messages", icon: Mail, group: "Content" },
   { href: "/admin/dashboard/faqs", label: "FAQs", icon: HelpCircle, group: "Content" },

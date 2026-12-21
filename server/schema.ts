@@ -326,6 +326,70 @@ export const rateLimits = pgTable("rate_limits", {
   count: integer().notNull().default(0),
 });
 
+export const discounts = pgTable("discounts", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar("name", { length: 180 }).notNull(),
+  title: varchar("title", { length: 180 }).notNull().default(""),
+  description: text().notNull().default(""),
+  badge: varchar({ length: 80 }).notNull().default(""),
+  type: varchar({ length: 30 }).notNull().default("percent"), // percent | fixed | sale_price | buy_x_get_y
+  value: integer().notNull().default(0), // percent 1-100, cents for fixed, cents for sale price
+  code: varchar({ length: 50 }),
+  autoApply: boolean("auto_apply").notNull().default(true),
+  appliesTo: varchar("applies_to", { length: 20 }).notNull().default("all"), // all | products | categories
+  minOrder: integer("min_order").notNull().default(0), // cents
+  minQuantity: integer("min_quantity").notNull().default(0),
+  maxDiscount: integer("max_discount"), // cents cap
+  maxUses: integer("max_uses"),
+  uses: integer().notNull().default(0),
+  perCustomerLimit: integer("per_customer_limit"),
+  stackable: boolean().notNull().default(false),
+  priority: integer().notNull().default(0),
+  active: boolean().notNull().default(true),
+  status: varchar({ length: 20 }).notNull().default("draft"), // draft | scheduled | active | expired | inactive
+  timezone: varchar({ length: 80 }).notNull().default("America/Jamaica"),
+  startsAt: timestamp("starts_at"),
+  endsAt: timestamp("ends_at"),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("discounts_code_unique").on(table.code),
+]);
+
+export const discountProducts = pgTable("discount_products", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  discountId: integer("discount_id").notNull().references(() => discounts.id, { onDelete: "cascade" }),
+  productId: integer("product_id").references(() => products.id, { onDelete: "cascade" }),
+  category: varchar({ length: 255 }),
+}, (table) => [
+  uniqueIndex("discount_products_unique").on(table.discountId, table.productId, table.category),
+]);
+
+export const discountRedemptions = pgTable("discount_redemptions", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  discountId: integer("discount_id").notNull().references(() => discounts.id, { onDelete: "cascade" }),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  customerEmail: varchar("customer_email", { length: 255 }),
+  amount: integer().notNull().default(0),
+  code: varchar({ length: 50 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const orderDiscounts = pgTable("order_discounts", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  discountId: integer("discount_id"),
+  discountName: varchar("discount_name", { length: 180 }).notNull().default(""),
+  discountCode: varchar("discount_code", { length: 50 }),
+  originalPrice: integer("original_price").notNull().default(0),
+  discountAmount: integer("discount_amount").notNull().default(0),
+  finalPrice: integer("final_price").notNull().default(0),
+  quantity: integer().notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const seasonalCampaigns = pgTable("seasonal_campaigns", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 180 }).notNull(),

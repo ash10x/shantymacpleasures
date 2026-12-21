@@ -7,6 +7,7 @@ import ProductGallery from "./ProductGallery";
 import AddToCartButton from "./AddToCartButton";
 import WishlistButton from "@/app/components/WishlistButton";
 import ProductPrice from "./ProductPrice";
+import { formatMoney } from "@/server/lib/money";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -101,8 +102,9 @@ export default async function ProductPage({
               {product.description}
             </p>
             <p className="mt-5 bg-linear-to-r from-[var(--cp-cta-from)] to-[var(--cp-cta-to)] bg-clip-text text-2xl font-bold text-transparent sm:mt-6">
-              <ProductPrice amountJmd={product.price} />
+              {product.salePrice ? <><span className="text-stone-400 line-through mr-2 text-base">{formatMoney(product.price).replace(/JMD\s*/, "$")}</span><ProductPrice amountJmd={product.salePrice} /></> : <ProductPrice amountJmd={product.price} />}
             </p>
+            {product.savingsPercent ? <p className="mt-1 text-xs font-semibold text-red-600">{product.savingsPercent}% OFF</p> : null}
             <p className="mt-1 text-xs text-[var(--cp-muted)]">
               {product.quantity > 0 ? `${product.quantity} in stock` : "Out of stock"}
             </p>
@@ -112,7 +114,7 @@ export default async function ProductPage({
             <AddToCartButton
               id={product.id}
               name={product.name}
-              price={product.price}
+              price={product.salePrice ?? product.price}
               image={product.image}
               quantity={product.quantity}
               colors={product.colors}

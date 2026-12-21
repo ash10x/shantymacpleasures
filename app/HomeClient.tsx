@@ -15,7 +15,7 @@ import WishlistButton from "@/app/components/WishlistButton";
 import type { GalleryItem } from "@/app/gallery/galleryData";
 import GalleryVideoPreview from "@/app/gallery/GalleryVideoPreview";
 
-type Product = typeof products.$inferSelect;
+type Product = typeof products.$inferSelect & { salePrice?: number | null; savingsPercent?: number };
 type Category = { name: string; image: string; alt: string };
 export default function HomeClient({ featuredProducts, newArrivals, allProducts, categories, galleryItems, campaign = null }: { featuredProducts: Product[]; newArrivals: Product[]; allProducts: Product[]; categories: Category[]; galleryItems: GalleryItem[]; campaign?: { name: string; config: Record<string, any> } | null }) {
   const { addToCart } = useCart();
@@ -25,7 +25,7 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
 
   const addProduct = (item: Product) => {
     if (item.quantity <= 0) return;
-    addToCart({ id: item.id, name: item.name, price: item.price, image: item.image, color: "" });
+    addToCart({ id: item.id, name: item.name, price: item.salePrice ?? item.price, image: item.image, color: "" });
     setAddedId(item.id);
     window.dispatchEvent(new Event("open-cart"));
     window.setTimeout(() => setAddedId(null), 1600);
@@ -137,6 +137,34 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
                 <div className="flex items-center justify-between"><p className="home-product-price">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><div className="flex items-center gap-2"><WishlistButton productId={product.id} /><ShareButton url={`/shop/${product.id}`} title={product.name} /></div></div>
+              </div>
+            </Link>
+            {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
+          </motion.article>)}
+        </div>
+      </div>
+    </section>}
+    {allProducts.filter((p) => p.salePrice).length > 0 && <section className="home-products home-arrivals">
+      <div className="home-products-inner">
+        <motion.div {...reveal} className="home-products-head">
+          <div>
+            <p className="home-products-eyebrow">Limited time</p>
+            <h2 className="home-products-title">On Sale <span>Now</span></h2>
+            <p className="home-products-copy">Grab these deals before they&apos;re gone.</p>
+          </div>
+          <Link href="/shop" className="home-products-link">Shop all sale items <ArrowRight size={16} aria-hidden="true" /></Link>
+        </motion.div>
+        <div className="home-products-grid">
+          {allProducts.filter((p) => p.salePrice).slice(0, 3).map((product) => <motion.article key={product.id} {...reveal} className="home-product-card group">
+            <Link href={`/shop/${product.id}`} className="home-product-link">
+              <div className="home-product-media">
+                <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                <span className="home-product-badge">{product.savingsPercent ?? 0}% OFF</span>
+                {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
+              </div>
+              <div className="home-product-info">
+                <h3 className="home-product-name">{product.name}</h3>
+                <div className="flex items-center justify-between"><p className="home-product-price"><span className="line-through text-stone-400 mr-2">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</span>{formatMoney(product.salePrice!).replace(/JMD\s*/, "JMD $")}</p><div className="flex items-center gap-2"><WishlistButton productId={product.id} /><ShareButton url={`/shop/${product.id}`} title={product.name} /></div></div>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}

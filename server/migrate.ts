@@ -343,6 +343,75 @@ async function main() {
   )`;
   await sql`CREATE INDEX IF NOT EXISTS rate_limits_window_start_idx ON rate_limits (window_start)`;
 
+  // 0019 – product discounts & sales management.
+  await sql`CREATE TABLE IF NOT EXISTS "discounts" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "name" varchar(180) NOT NULL,
+    "title" varchar(180) NOT NULL DEFAULT '',
+    "description" text NOT NULL DEFAULT '',
+    "badge" varchar(80) NOT NULL DEFAULT '',
+    "type" varchar(30) NOT NULL DEFAULT 'percent',
+    "value" integer NOT NULL DEFAULT 0,
+    "code" varchar(50),
+    "auto_apply" boolean NOT NULL DEFAULT true,
+    "applies_to" varchar(20) NOT NULL DEFAULT 'all',
+    "min_order" integer NOT NULL DEFAULT 0,
+    "min_quantity" integer NOT NULL DEFAULT 0,
+    "max_discount" integer,
+    "max_uses" integer,
+    "uses" integer NOT NULL DEFAULT 0,
+    "per_customer_limit" integer,
+    "stackable" boolean NOT NULL DEFAULT false,
+    "priority" integer NOT NULL DEFAULT 0,
+    "active" boolean NOT NULL DEFAULT true,
+    "status" varchar(20) NOT NULL DEFAULT 'draft',
+    "timezone" varchar(80) NOT NULL DEFAULT 'America/Jamaica',
+    "starts_at" timestamp,
+    "ends_at" timestamp,
+    "created_by" integer REFERENCES users(id) ON DELETE SET NULL,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now(),
+    CONSTRAINT "discounts_code_unique" UNIQUE ("code")
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS discounts_active_idx ON discounts (active, status)`;
+  await sql`CREATE INDEX IF NOT EXISTS discounts_schedule_idx ON discounts (starts_at, ends_at)`;
+
+  await sql`CREATE TABLE IF NOT EXISTS "discount_products" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "discount_id" integer NOT NULL REFERENCES discounts(id) ON DELETE CASCADE,
+    "product_id" integer REFERENCES products(id) ON DELETE CASCADE,
+    "category" varchar(255),
+    CONSTRAINT "discount_products_unique" UNIQUE ("discount_id", "product_id", "category")
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS discount_products_discount_id_idx ON discount_products (discount_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS discount_products_product_id_idx ON discount_products (product_id)`;
+
+  await sql`CREATE TABLE IF NOT EXISTS "discount_redemptions" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "discount_id" integer NOT NULL REFERENCES discounts(id) ON DELETE CASCADE,
+    "order_id" integer REFERENCES orders(id) ON DELETE SET NULL,
+    "customer_id" integer REFERENCES customers(id) ON DELETE SET NULL,
+    "customer_email" varchar(255),
+    "amount" integer NOT NULL DEFAULT 0,
+    "code" varchar(50),
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS discount_redemptions_discount_id_idx ON discount_redemptions (discount_id)`;
+
+  await sql`CREATE TABLE IF NOT EXISTS "order_discounts" (
+    "id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    "order_id" integer NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    "discount_id" integer,
+    "discount_name" varchar(180) NOT NULL DEFAULT '',
+    "discount_code" varchar(50),
+    "original_price" integer NOT NULL DEFAULT 0,
+    "discount_amount" integer NOT NULL DEFAULT 0,
+    "final_price" integer NOT NULL DEFAULT 0,
+    "quantity" integer NOT NULL DEFAULT 1,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS order_discounts_order_id_idx ON order_discounts (order_id)`;
+
   console.log("All migrations applied.");
 }
 
