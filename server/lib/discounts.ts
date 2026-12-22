@@ -1,6 +1,8 @@
 import db from "../index";
-import { discounts, discountProducts, products, discountRedemptions, orderDiscounts, coupons, seasonalCampaigns, orders } from "../schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { discounts, discountProducts, products, discountRedemptions, orderDiscounts, coupons, seasonalCampaigns, orders, logs } from "../schema";
+import { and, eq, inArray, sql, lt } from "drizzle-orm";
+
+const RESERVATION_TTL_MS = (Number(process.env.DISCOUNT_RESERVATION_TTL_MINUTES) || 30) * 60 * 1000;
 
 export type DiscountRow = typeof discounts.$inferSelect;
 export type ProductRow = typeof products.$inferSelect;
@@ -235,7 +237,7 @@ export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: 
   };
 }
 
-export async function recordRedemption(discountId: number, orderId: number | null, customerId: number | null, email: string | undefined, amount: number, code?: string | null) {
+export async function recordRedemption(discountId: number, orderId: number | null, customerId: number | null, email: string | undefined, amount: number, code?: string | null, status: string = "pending", expiresAt?: Date) {
   await db.insert(discountRedemptions).values({
     discountId,
     orderId: orderId ?? null,
@@ -243,7 +245,108 @@ export async function recordRedemption(discountId: number, orderId: number | nul
     customerEmail: email ?? null,
     amount,
     code: code ?? null,
+    status,
+    expiresAt: expiresAt ?? new Date(Date.now() + RESERVATION_TTL_MS),
   });
+}
+
+export async function transitionReservation(id: number, from: string, to: string) {
+  const [row] = await db.update(discountRedemptions)
+    .set({
+      status: to,
+      releasedAt: to === "released" || to === "expired" || to === "failed" ? new Date() : undefined,
+      completedAt: to === "completed" ? new Date() : undefined,
+    })
+    .where(and(eq(discountRedemptions.id, id), eq(discountRedemptions.status, from)))
+    .returning({ id: discountRedemptions.id });
+  return Boolean(row);
+}
+
+export async function completeReservationsForOrder(orderIds: number[]) {
+  if (!orderIds.length) return;
+  await db.update(discountRedemptions)
+    .set({ status: "completed", completedAt: new Date() })
+    .where(and(inArray(discountRedemptions.orderId, orderIds), eq(discountRedemptions.status, "pending")));
+}
+
+export async function releaseReservationsForOrder(orderIds: number[], status: "released" | "failed" = "released") {
+  if (!orderIds.length) return;
+  const pending = await db.select().from(discountRedemptions)
+    .where(and(inArray(discountRedemptions.orderId, orderIds), eq(discountRedemptions.status, "pending")));
+  for (const r of pending) {
+    const ok = await transitionReservation(r.id, "pending", status);
+    if (ok) {
+      await db.update(discounts)
+        .set({ uses: sql`GREATEST(${discounts.uses} - 1, 0)`, updatedAt: new Date() })
+        .where(eq(discounts.id, r.discountId));
+    }
+  }
+  // legacy coupons: only the first order row represents the group
+  const groupId = orderIds[0];
+  const [orderRow] = await db.select({ couponCode: orders.couponCode, released: orders.couponReservationReleased })
+    .from(orders).where(eq(orders.id, groupId));
+  if (orderRow?.couponCode && !orderRow.released) {
+    const [updated] = await db.update(orders)
+      .set({ couponReservationReleased: true })
+      .where(and(eq(orders.id, groupId), eq(orders.couponReservationReleased, false)))
+      .returning({ id: orders.id });
+    if (updated) {
+      const [c] = await db.select().from(coupons).where(eq(coupons.code, orderRow.couponCode));
+      if (c) await db.update(coupons).set({ uses: sql`GREATEST(${coupons.uses} - 1, 0)` }).where(eq(coupons.id, c.id));
+    }
+  }
+}
+
+export async function expirePendingReservations() {
+  const cutoff = new Date(Date.now() - RESERVATION_TTL_MS);
+  let releasedDiscounts = 0;
+  const pendingRedemptions = await db.select().from(discountRedemptions)
+    .where(and(eq(discountRedemptions.status, "pending"), lt(discountRedemptions.createdAt, cutoff)));
+  for (const r of pendingRedemptions) {
+    if (r.orderId) {
+      const [o] = await db.select({ paymentStatus: orders.paymentStatus }).from(orders).where(eq(orders.id, r.orderId));
+      if (o?.paymentStatus === "paid") continue;
+    }
+    const ok = await transitionReservation(r.id, "pending", "expired");
+    if (ok) {
+      await db.update(discounts)
+        .set({ uses: sql`GREATEST(${discounts.uses} - 1, 0)`, updatedAt: new Date() })
+        .where(eq(discounts.id, r.discountId));
+      releasedDiscounts++;
+    }
+  }
+  let releasedCoupons = 0;
+  const pendingOrders = await db.select().from(orders)
+    .where(and(eq(orders.couponReservationReleased, false), lt(orders.createdAt, cutoff)));
+  for (const o of pendingOrders) {
+    if (!o.couponCode) continue;
+    if (o.paymentStatus === "paid") continue;
+    const [updated] = await db.update(orders)
+      .set({ couponReservationReleased: true })
+      .where(and(eq(orders.id, o.id), eq(orders.couponReservationReleased, false)))
+      .returning({ id: orders.id });
+    if (updated) {
+      const [c] = await db.select().from(coupons).where(eq(coupons.code, o.couponCode));
+      if (c) await db.update(coupons).set({ uses: sql`GREATEST(${coupons.uses} - 1, 0)` }).where(eq(coupons.id, c.id));
+      releasedCoupons++;
+    }
+  }
+  await db.insert(logs).values({
+    action: "EXPIRE_DISCOUNT_RESERVATIONS",
+    entity: "discount_reservation",
+    details: `Released ${releasedDiscounts} discount and ${releasedCoupons} coupon reservations`,
+  });
+  return { releasedDiscounts, releasedCoupons };
+}
+
+export async function getDiscountReservationStats() {
+  const rows = await db.select().from(discountRedemptions);
+  const counts: Record<string, number> = { pending: 0, completed: 0, released: 0, expired: 0, failed: 0 };
+  for (const r of rows) {
+    const s = r.status ?? "pending";
+    if (Object.prototype.hasOwnProperty.call(counts, s)) counts[s]++;
+  }
+  return counts;
 }
 
 export async function recordOrderDiscounts(orderId: number, items: Array<{ discountId?: number | null; name: string; code?: string | null; originalPrice: number; discountAmount: number; finalPrice: number; quantity: number }>) {
@@ -258,23 +361,6 @@ export async function recordOrderDiscounts(orderId: number, items: Array<{ disco
     finalPrice: i.finalPrice,
     quantity: i.quantity,
   })));
-}
-
-export async function releaseReservationsForOrder(orderIds: number[]) {
-  if (!orderIds.length) return;
-  const rows = await db.select().from(orderDiscounts).where(inArray(orderDiscounts.orderId, orderIds));
-  const discountIds = new Set<number>();
-  for (const r of rows) if (r.discountId) discountIds.add(r.discountId);
-  for (const did of discountIds) {
-    await db.update(discounts).set({ uses: sql`GREATEST(${discounts.uses} - 1, 0)`, updatedAt: new Date() }).where(eq(discounts.id, did));
-  }
-  const orderRows = await db.select({ couponCode: orders.couponCode }).from(orders).where(inArray(orders.id, orderIds));
-  const codes = new Set<string>();
-  for (const r of orderRows) if (r.couponCode) codes.add(r.couponCode);
-  for (const code of codes) {
-    const [c] = await db.select().from(coupons).where(eq(coupons.code, code));
-    if (c) await db.update(coupons).set({ uses: sql`GREATEST(${coupons.uses} - 1, 0)` }).where(eq(coupons.id, c.id));
-  }
 }
 
 export async function getProductsOnSale() {

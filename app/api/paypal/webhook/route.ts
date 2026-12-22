@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       if (capture.status !== "COMPLETED" || capture.amount.currency_code !== config.currency || capture.amount.value !== paypalAmount(expected, config.currency)) {
         await db.update(orders).set({ paymentStatus: "mismatch" }).where(eq(orders.paypalOrderId, orderId));
         const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
-        await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
+        await releaseReservationsForOrder(rows.map((r) => r.id), "failed").catch(() => undefined);
         return Response.json({ received: true });
       }
       const finalized = await finalizePayPalOrder(orderId, capture.id);
@@ -75,12 +75,12 @@ export async function POST(request: Request) {
       await db.update(orders).set({ paymentStatus: "failed" })
         .where(and(eq(orders.paypalOrderId, orderId), inArray(orders.paymentStatus, ["created", "capturing", "processing"])));
       const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
-      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
+      await releaseReservationsForOrder(rows.map((r) => r.id), "failed").catch(() => undefined);
     } else if (event.event_type === "CHECKOUT.PAYMENT-APPROVAL.REVERSED") {
       await db.update(orders).set({ paymentStatus: "cancelled" })
         .where(and(eq(orders.paypalOrderId, orderId), inArray(orders.paymentStatus, ["created", "capturing", "processing"])));
       const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
-      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
+      await releaseReservationsForOrder(rows.map((r) => r.id), "released").catch(() => undefined);
     } else if (event.event_type === "PAYMENT.CAPTURE.REFUNDED" || event.event_type === "PAYMENT.CAPTURE.REVERSED") {
       const captureId = event.resource.id;
       if (typeof captureId !== "string" || !rows.some((row) => row.paypalCaptureId === captureId)) {

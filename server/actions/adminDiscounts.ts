@@ -271,6 +271,11 @@ export async function getDiscountStats() {
   const expired = all.filter((d) => d.endsAt && new Date(d.endsAt) < now);
   const redemptions = await db.select().from(discountRedemptions);
   const totalValue = redemptions.reduce((s, r) => s + (r.amount ?? 0), 0);
+  const reservationCounts = { pending: 0, completed: 0, released: 0, expired: 0, failed: 0 };
+  for (const r of redemptions) {
+    const s = r.status ?? "pending";
+    if (Object.prototype.hasOwnProperty.call(reservationCounts, s)) reservationCounts[s as keyof typeof reservationCounts]++;
+  }
   const onSaleProducts = await db.select({ id: products.id }).from(products);
   return {
     total: all.length,
@@ -279,6 +284,7 @@ export async function getDiscountStats() {
     expired: expired.length,
     productsOnSale: onSaleProducts.length,
     totalDiscountValue: totalValue,
+    reservations: reservationCounts,
     recent: all.slice(0, 5),
   };
 }

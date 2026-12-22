@@ -85,6 +85,7 @@ export const orders = pgTable("orders", {
   customerAddress: varchar("customer_address", { length: 500 }),
   customerCity: varchar("customer_city", { length: 255 }),
   couponCode: varchar("coupon_code", { length: 100 }),
+  couponReservationReleased: boolean("coupon_reservation_released").notNull().default(false),
   discountAmount: integer("discount_amount").notNull().default(0),
   shippingOptionId: integer("shipping_option_id"),
   shippingOptionName: varchar("shipping_option_name", { length: 255 }),
@@ -374,6 +375,10 @@ export const discountRedemptions = pgTable("discount_redemptions", {
   customerEmail: varchar("customer_email", { length: 255 }),
   amount: integer().notNull().default(0),
   code: varchar({ length: 50 }),
+  status: varchar({ length: 20 }).notNull().default("pending"), // pending | completed | released | expired | failed
+  expiresAt: timestamp("expires_at"),
+  releasedAt: timestamp("released_at"),
+  completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

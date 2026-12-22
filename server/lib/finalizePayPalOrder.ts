@@ -19,6 +19,8 @@ export async function finalizePayPalOrder(paypalOrderId: string, captureId: stri
     if (!selected.rowCount) throw new Error("PayPal order is not associated with a local order.");
     if (selected.rows.every((row) => row.payment_status === "paid")) {
       await client.query("COMMIT");
+      const { completeReservationsForOrder } = await import("./discounts");
+      await completeReservationsForOrder(selected.rows.map((row) => row.id)).catch(() => undefined);
       return { alreadyPaid: true, orderIds: selected.rows.map((row) => row.id) };
     }
 
@@ -42,6 +44,8 @@ export async function finalizePayPalOrder(paypalOrderId: string, captureId: stri
       [paypalOrderId, captureId, totalAmount, inventoryIssue ? "inventory_review" : "processing"],
     );
     await client.query("COMMIT");
+    const { completeReservationsForOrder } = await import("./discounts");
+    await completeReservationsForOrder(selected.rows.map((row) => row.id)).catch(() => undefined);
     return { alreadyPaid: false, inventoryIssue, orderIds: selected.rows.map((row) => row.id) };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

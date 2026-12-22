@@ -20,12 +20,14 @@ export async function finalizeFygaroOrder(input: {
     const expected = rows.reduce((sum, row) => sum + row.total_price, 0) - rows[0].discount_amount + rows[0].shipping_cost;
     if (input.currency !== "JMD" || input.amount !== expected) {
       const { releaseReservationsForOrder } = await import("./discounts");
-      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
+      await releaseReservationsForOrder(rows.map((r) => r.id), "failed").catch(() => undefined);
       throw new Error("Fygaro payment amount or currency mismatch.");
     }
     if (rows.every((row) => row.payment_status === "paid")) {
       if (rows[0].fygaro_transaction_id === input.transactionId) {
         await client.query("COMMIT");
+        const { completeReservationsForOrder } = await import("./discounts");
+        await completeReservationsForOrder(rows.map((row) => row.id)).catch(() => undefined);
         return { alreadyPaid: true, orderIds: rows.map((row) => row.id) };
       }
       throw new Error("Order already paid by a different transaction.");
@@ -49,6 +51,8 @@ export async function finalizeFygaroOrder(input: {
       [input.reference, input.transactionId, input.authCode, input.amount, input.currency, input.paidAt, rows[0].id, input.paymentReference, inventoryIssue ? "inventory_review" : "processing"],
     );
     await client.query("COMMIT");
+    const { completeReservationsForOrder } = await import("./discounts");
+    await completeReservationsForOrder(rows.map((row) => row.id)).catch(() => undefined);
     return { alreadyPaid: false, inventoryIssue, orderIds: rows.map((row) => row.id) };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);

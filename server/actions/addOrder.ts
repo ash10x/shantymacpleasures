@@ -189,6 +189,10 @@ export async function placeOrder(input: OrderInput) {
 
   if ((input.paymentMethod ?? "manual") === "manual") {
     try {
+      const { completeReservationsForOrder } = await import("../lib/discounts");
+      await completeReservationsForOrder(orderIds).catch((e) => console.error("Reservation completion failed", e));
+    } catch (e) { console.error("Reservation completion failed", e); }
+    try {
       const rows = await db.select().from(orders).where(inArray(orders.id, orderIds));
       await sendOrderReceipt(rows, { paid: false, methodLabel: "Order request" });
     } catch (error) {
