@@ -1,7 +1,7 @@
 "use server";
 
 import db from "../index";
-import { discounts, discountProducts, products, orders, customers, discountRedemptions } from "../schema";
+import { discounts, discountProducts, products, orders, customers, discountRedemptions, coupons } from "../schema";
 import { and, eq, ilike, inArray, desc, gte, lte, sql } from "drizzle-orm";
 import { getAdminSession } from "../lib/adminSession";
 import { writeAuditLog } from "../lib/audit";
@@ -103,6 +103,8 @@ export async function createDiscount(input: DiscountInput) {
   if (code) {
     const [existing] = await db.select({ id: discounts.id }).from(discounts).where(eq(discounts.code, code));
     if (existing) throw new Error("Discount code already exists");
+    const [existingCoupon] = await db.select({ id: coupons.id }).from(coupons).where(eq(coupons.code, code));
+    if (existingCoupon) throw new Error("Discount code already exists");
   }
   const now = new Date();
   let status = input.status ?? "draft";
@@ -166,6 +168,8 @@ export async function updateDiscount(id: number, input: Partial<DiscountInput>) 
     if (code) {
       const [existing] = await db.select({ id: discounts.id }).from(discounts).where(and(eq(discounts.code, code), sql`${discounts.id} <> ${id}`));
       if (existing) throw new Error("Discount code already exists");
+      const [existingCoupon] = await db.select({ id: coupons.id }).from(coupons).where(eq(coupons.code, code));
+      if (existingCoupon) throw new Error("Discount code already exists");
     }
     update.code = code;
   }

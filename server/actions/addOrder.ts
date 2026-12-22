@@ -2,9 +2,10 @@
 
 import db from "../index";
 import { randomUUID } from "crypto";
-import { orders, coupons, products } from "../schema";
+import { orders, coupons, products, discounts, discountRedemptions } from "../schema";
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { resolveShippingOption } from "../lib/shipping";
+import { isDiscountActiveNow } from "../lib/discounts";
 import { sendOrderReceipt } from "../lib/orderReceipt";
 
 export type CartItem = {
@@ -76,14 +77,16 @@ export async function placeOrder(input: OrderInput) {
   let reservedCouponId: number | undefined;
 
   // Centralized discount resolution (product-level + coupon).
-  const resolved = await (await import("../lib/discounts")).resolveCartDiscounts(
+  const resolved = await (await import("../lib/pricing")).resolveCartDiscounts(
     input.cart.map((i) => ({ id: i.id, quantity: i.quantity, color: i.color })),
     input.couponCode,
+    undefined,
+    { customerId: input.customerId ?? null, customerEmail: input.customerEmail },
   );
   discountAmount = resolved.totalDiscount;
   if (resolved.appliedCouponCode) appliedCoupon = resolved.appliedCouponCode;
 
-  // Reserve coupon usage if a coupon code is applied.
+  // Reserve coupon usage if a coupon code is applied (legacy coupons table).
   if (appliedCoupon) {
     const code = appliedCoupon;
     const [coupon] = await db.select().from(coupons).where(eq(coupons.code, code));
@@ -95,8 +98,36 @@ export async function placeOrder(input: OrderInput) {
         .set({ uses: sql`${coupons.uses} + 1` })
         .where(and(...usageConditions))
         .returning({ id: coupons.id });
-      if (reservedCoupon) reservedCouponId = reservedCoupon.id;
+      if (!reservedCoupon) throw new Error("Discount code is no longer available.");
+      reservedCouponId = reservedCoupon.id;
     }
+  }
+
+  // Reserve discount usage (discounts table) for applied product + coupon discounts.
+  const appliedDiscountIds = [
+    ...resolved.appliedProductDiscountIds,
+    ...(resolved.appliedCouponDiscount ? [resolved.appliedCouponDiscount.id] : []),
+  ];
+  const reservedDiscountIds: number[] = [];
+  for (const did of appliedDiscountIds) {
+    const [d] = await db.select().from(discounts).where(eq(discounts.id, did));
+    if (!d) continue;
+    if (d.perCustomerLimit) {
+      const conds = [eq(discountRedemptions.discountId, d.id)];
+      if (input.customerId) conds.push(eq(discountRedemptions.customerId, input.customerId));
+      else conds.push(eq(discountRedemptions.customerEmail, input.customerEmail.trim().toLowerCase()));
+      const prior = await db.select({ id: discountRedemptions.id }).from(discountRedemptions).where(and(...conds));
+      if (prior.length >= d.perCustomerLimit) throw new Error("Discount is no longer available.");
+    }
+    const conditions = [eq(discounts.id, d.id), eq(discounts.active, true)];
+    if (d.maxUses !== null) conditions.push(lt(discounts.uses, d.maxUses));
+    if (d.endsAt) conditions.push(gt(discounts.endsAt, new Date()));
+    const [reserved] = await db.update(discounts)
+      .set({ uses: sql`${discounts.uses} + 1`, updatedAt: new Date() })
+      .where(and(...conditions))
+      .returning({ id: discounts.id });
+    if (!reserved) throw new Error("Discount is no longer available.");
+    reservedDiscountIds.push(d.id);
   }
 
   let inserted: { id: number }[];
@@ -128,6 +159,9 @@ export async function placeOrder(input: OrderInput) {
     if (reservedCouponId !== undefined) {
       await db.update(coupons).set({ uses: sql`GREATEST(${coupons.uses} - 1, 0)` }).where(eq(coupons.id, reservedCouponId));
     }
+    for (const did of reservedDiscountIds) {
+      await db.update(discounts).set({ uses: sql`GREATEST(${discounts.uses} - 1, 0)` }).where(eq(discounts.id, did));
+    }
     throw error;
   }
 
@@ -136,13 +170,12 @@ export async function placeOrder(input: OrderInput) {
   try {
     const { recordRedemption, recordOrderDiscounts } = await import("../lib/discounts");
     const snapshotItems: Array<{ discountId?: number | null; name: string; code?: string | null; originalPrice: number; discountAmount: number; finalPrice: number; quantity: number }> = [];
-    for (const did of resolved.appliedProductDiscountIds) {
-      // find discount name
+    for (const entry of (resolved.appliedProductDiscountBreakdown ?? [])) {
+      const did = entry.discountId;
+      const amt = entry.amount;
       const [drow] = await db.select().from((await import("../schema")).discounts).where(eq((await import("../schema")).discounts.id, did));
-      const amt = resolved.productDiscountTotal; // aggregate; split not per-discount
-      // record redemption per discount (amount split equally not exact, but okay)
-      await recordRedemption(did, orderIds[0] ?? null, input.customerId ?? null, input.customerEmail, 0, null);
-      snapshotItems.push({ discountId: did, name: drow?.name ?? "Product discount", code: null, originalPrice: subtotal, discountAmount: resolved.productDiscountTotal, finalPrice: subtotal - resolved.productDiscountTotal, quantity: input.cart.reduce((s, i) => s + i.quantity, 0) });
+      await recordRedemption(did, orderIds[0] ?? null, input.customerId ?? null, input.customerEmail, amt, null);
+      snapshotItems.push({ discountId: did, name: drow?.name ?? "Product discount", code: null, originalPrice: subtotal, discountAmount: amt, finalPrice: subtotal - amt, quantity: input.cart.reduce((s, i) => s + i.quantity, 0) });
     }
     if (resolved.appliedCouponDiscount) {
       const d = resolved.appliedCouponDiscount;
@@ -166,9 +199,31 @@ export async function placeOrder(input: OrderInput) {
   return { orderIds, discountAmount, shippingCost: shipping.price };
 }
 
-export async function validateCoupon(code: string, subtotal: number) {
+export async function validateCoupon(code: string, subtotal: number, context?: { customerId?: number | null; customerEmail?: string | null }) {
   if (typeof code !== "string" || code.length > 50 || !Number.isSafeInteger(subtotal) || subtotal < 0) throw new Error("Invalid coupon request");
   const upper = code.trim().toUpperCase();
+  // Try discounts table first
+  const [d] = await db.select().from(discounts).where(eq(discounts.code, upper));
+  if (d) {
+    if (!d.active || !isDiscountActiveNow(d)) throw new Error("Invalid or inactive coupon");
+    if (d.maxUses !== null && (d.uses ?? 0) >= (d.maxUses ?? 0)) throw new Error("Usage limit reached");
+    if (subtotal * 100 < (d.minOrder ?? 0)) throw new Error(`Minimum order JMD ${((d.minOrder ?? 0) / 100).toFixed(2)} required`);
+    if (d.perCustomerLimit) {
+      const conds = [eq(discountRedemptions.discountId, d.id)];
+      if (context?.customerId) conds.push(eq(discountRedemptions.customerId, context.customerId));
+      else if (context?.customerEmail) conds.push(eq(discountRedemptions.customerEmail, context.customerEmail.trim().toLowerCase()));
+      const prior = context?.customerId || context?.customerEmail ? await db.select({ id: discountRedemptions.id }).from(discountRedemptions).where(and(...conds)) : [];
+      if (prior.length >= d.perCustomerLimit) throw new Error("Usage limit reached");
+    }
+    let discount = 0;
+    if (d.type === "percent") discount = Math.round((subtotal * d.value) / 100);
+    else if (d.type === "fixed") discount = Math.min(Math.round(d.value / 100), subtotal);
+    if (d.maxDiscount !== null && d.maxDiscount !== undefined) discount = Math.min(discount, Math.round(d.maxDiscount / 100));
+    discount = Math.min(discount, subtotal);
+    if (discount <= 0) throw new Error("Invalid or inactive coupon");
+    return { discount, type: d.type, amount: d.value };
+  }
+  // Legacy coupons table
   const [coupon] = await db.select().from(coupons).where(eq(coupons.code, upper));
   if (!coupon || !coupon.active) throw new Error("Invalid or inactive coupon");
   if (coupon.expiresAt && new Date(coupon.expiresAt) < new Date()) throw new Error("Coupon has expired");

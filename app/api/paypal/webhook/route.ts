@@ -62,6 +62,8 @@ export async function POST(request: Request) {
       const expected = rows.reduce((sum, row) => sum + row.totalPrice, 0) - rows[0].discountAmount + rows[0].shippingCost;
       if (capture.status !== "COMPLETED" || capture.amount.currency_code !== config.currency || capture.amount.value !== paypalAmount(expected, config.currency)) {
         await db.update(orders).set({ paymentStatus: "mismatch" }).where(eq(orders.paypalOrderId, orderId));
+        const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
+        await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
         return Response.json({ received: true });
       }
       const finalized = await finalizePayPalOrder(orderId, capture.id);
@@ -72,9 +74,13 @@ export async function POST(request: Request) {
     } else if (event.event_type === "PAYMENT.CAPTURE.DENIED") {
       await db.update(orders).set({ paymentStatus: "failed" })
         .where(and(eq(orders.paypalOrderId, orderId), inArray(orders.paymentStatus, ["created", "capturing", "processing"])));
+      const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
+      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
     } else if (event.event_type === "CHECKOUT.PAYMENT-APPROVAL.REVERSED") {
       await db.update(orders).set({ paymentStatus: "cancelled" })
         .where(and(eq(orders.paypalOrderId, orderId), inArray(orders.paymentStatus, ["created", "capturing", "processing"])));
+      const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
+      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
     } else if (event.event_type === "PAYMENT.CAPTURE.REFUNDED" || event.event_type === "PAYMENT.CAPTURE.REVERSED") {
       const captureId = event.resource.id;
       if (typeof captureId !== "string" || !rows.some((row) => row.paypalCaptureId === captureId)) {

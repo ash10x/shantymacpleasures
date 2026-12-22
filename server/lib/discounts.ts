@@ -1,5 +1,5 @@
 import db from "../index";
-import { discounts, discountProducts, products, orders, customers, discountRedemptions, orderDiscounts } from "../schema";
+import { discounts, discountProducts, products, discountRedemptions, orderDiscounts, coupons, seasonalCampaigns, orders } from "../schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 export type DiscountRow = typeof discounts.$inferSelect;
@@ -13,10 +13,33 @@ export function isDiscountActiveNow(d: DiscountRow, now = new Date()): boolean {
   return true;
 }
 
+export async function getActiveCampaignDiscountIds(now = new Date()): Promise<number[]> {
+  const rows = await db.select().from(seasonalCampaigns);
+  const ids = new Set<number>();
+  for (const c of rows) {
+    if (c.status !== "active") continue;
+    if (c.startsAt && new Date(c.startsAt) > now) continue;
+    if (c.endsAt && new Date(c.endsAt) < now) continue;
+    const cfg = (c.config ?? {}) as { discountIds?: unknown };
+    if (Array.isArray(cfg.discountIds)) {
+      for (const id of cfg.discountIds) {
+        if (Number.isSafeInteger(id) && (id as number) > 0) ids.add(id as number);
+      }
+    }
+  }
+  return [...ids];
+}
+
 export async function getActiveDiscounts(now = new Date()): Promise<DiscountRow[]> {
   const rows = await db.select().from(discounts);
   const active = rows.filter((d) => isDiscountActiveNow(d, now));
-  return active;
+  const byId = new Map(active.map((d) => [d.id, d]));
+  const campaignIds = await getActiveCampaignDiscountIds(now);
+  for (const id of campaignIds) {
+    const d = rows.find((r) => r.id === id);
+    if (d && isDiscountActiveNow(d, now) && !byId.has(d.id)) byId.set(d.id, d);
+  }
+  return [...byId.values()];
 }
 
 export async function discountAppliesToProduct(d: DiscountRow, product: ProductRow): Promise<boolean> {
@@ -75,7 +98,7 @@ export async function resolveProductDiscount(product: ProductRow, now = new Date
 // Cart-level resolution
 export type CartLineInput = { id: number; quantity: number; color?: string };
 
-export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: string, now = new Date()) {
+export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: string, now = new Date(), context?: { customerId?: number | null; customerEmail?: string | null }) {
   const productRows = await db.select().from(products);
   const byId = new Map(productRows.map((p) => [p.id, p]));
   // aggregate quantities per product
@@ -83,9 +106,14 @@ export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: 
   for (const l of lines) qtyByProduct.set(l.id, (qtyByProduct.get(l.id) ?? 0) + l.quantity);
 
   const active = await getActiveDiscounts(now);
+  const subtotal = lines.reduce((s, l) => {
+    const p = byId.get(l.id);
+    return s + (p ? p.price * l.quantity : 0);
+  }, 0);
   // product-level discounts
   let productDiscountTotal = 0;
   const appliedProductDiscounts = new Set<number>();
+  const appliedProductDiscountBreakdown = new Map<number, number>();
   const lineDiscounts = new Map<string, number>(); // key id:color -> amount
   for (const l of lines) {
     const product = byId.get(l.id);
@@ -98,6 +126,17 @@ export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: 
       // min quantity condition
       const totalQty = qtyByProduct.get(l.id) ?? l.quantity;
       if (d.minQuantity && totalQty < d.minQuantity) continue;
+      // per-customer limit enforcement
+      if (d.perCustomerLimit) {
+        const email = context?.customerEmail?.trim().toLowerCase();
+        const conditions = [eq(discountRedemptions.discountId, d.id)];
+        if (context?.customerId) conditions.push(eq(discountRedemptions.customerId, context.customerId));
+        else if (email) conditions.push(eq(discountRedemptions.customerEmail, email));
+        const prior = email || context?.customerId ? await db.select({ id: discountRedemptions.id }).from(discountRedemptions).where(and(...conditions)) : [];
+        if (prior.length >= d.perCustomerLimit) continue;
+      }
+      // min order condition
+      if (d.minOrder && subtotal * 100 < d.minOrder) continue;
       const amount = computeLineDiscountAmount(d, product, l.quantity);
       if (amount <= 0) continue;
       if (!best || amount > best.amount) best = { d, amount };
@@ -112,17 +151,11 @@ export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: 
       lineDiscounts.set(`${l.id}:${l.color ?? ""}`, amt);
       productDiscountTotal += amt;
       appliedProductDiscounts.add(best.d.id);
+      appliedProductDiscountBreakdown.set(best.d.id, (appliedProductDiscountBreakdown.get(best.d.id) ?? 0) + amt);
     }
   }
 
-  // min order condition for product discounts? If any product discount has minOrder, validate against subtotal
-  const subtotal = lines.reduce((s, l) => {
-    const p = byId.get(l.id);
-    return s + (p ? p.price * l.quantity : 0);
-  }, 0);
-  // If minOrder not met, remove product discounts? Simpler: check each; but already applied. We'll filter: if a discount has minOrder > subtotal*100? minOrder in cents. subtotal is JMD whole => cents = subtotal*100. Compare.
-  // Re-evaluate: remove discounts whose minOrder not met
-  // We'll just trust; but to be safe, if subtotal*100 < minOrder of applied, zero them. Skip for simplicity.
+  // min order condition already checked per discount above
 
   // coupon code discount
   let couponDiscount = 0;
@@ -130,35 +163,56 @@ export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: 
   let appliedCouponDiscount: DiscountRow | null = null;
   if (couponCode) {
     const code = couponCode.trim().toUpperCase();
+    // discounts table first
     const [couponDiscountRow] = active.filter((d) => d.code === code);
-    // also allow inactive? no
-    let d = couponDiscountRow;
+    let d: DiscountRow | null = couponDiscountRow ?? null;
     if (!d) {
-      // lookup in db regardless active? validate
       const rows = await db.select().from(discounts).where(eq(discounts.code, code));
       if (rows.length) d = rows[0];
     }
     if (d && isDiscountActiveNow(d, now)) {
-      // min order
       if (subtotal * 100 >= (d.minOrder ?? 0)) {
-        // min quantity? check total qty
         const totalQty = lines.reduce((s, l) => s + l.quantity, 0);
         if (!d.minQuantity || totalQty >= d.minQuantity) {
-          // usage limits
           if (d.maxUses === null || (d.uses ?? 0) < (d.maxUses ?? 0)) {
-            // compute discount on subtotal (or after product discounts?). Use subtotal.
-            let amt = 0;
-            if (d.type === "percent") amt = Math.round((subtotal * d.value) / 100);
-            else if (d.type === "fixed") amt = Math.min(Math.round(d.value / 100), subtotal);
-            else if (d.type === "sale_price") amt = 0;
-            if (d.maxDiscount !== null && d.maxDiscount !== undefined) amt = Math.min(amt, Math.round(d.maxDiscount / 100));
-            amt = Math.min(amt, subtotal - productDiscountTotal);
-            if (amt > 0) {
-              couponDiscount = amt;
-              appliedCouponCode = code;
-              appliedCouponDiscount = d;
+            // per-customer limit
+            let allowed = true;
+            if (d.perCustomerLimit) {
+              const email = context?.customerEmail?.trim().toLowerCase();
+              const conditions = [eq(discountRedemptions.discountId, d.id)];
+              if (context?.customerId) conditions.push(eq(discountRedemptions.customerId, context.customerId));
+              else if (email) conditions.push(eq(discountRedemptions.customerEmail, email));
+              const prior = email || context?.customerId ? await db.select({ id: discountRedemptions.id }).from(discountRedemptions).where(and(...conditions)) : [];
+              if (prior.length >= d.perCustomerLimit) allowed = false;
+            }
+            if (allowed) {
+              let amt = 0;
+              if (d.type === "percent") amt = Math.round((subtotal * d.value) / 100);
+              else if (d.type === "fixed") amt = Math.min(Math.round(d.value / 100), subtotal);
+              else if (d.type === "sale_price") amt = 0;
+              if (d.maxDiscount !== null && d.maxDiscount !== undefined) amt = Math.min(amt, Math.round(d.maxDiscount / 100));
+              amt = Math.min(amt, subtotal - productDiscountTotal);
+              if (amt > 0) {
+                couponDiscount = amt;
+                appliedCouponCode = code;
+                appliedCouponDiscount = d;
+              }
             }
           }
+        }
+      }
+    } else {
+      // legacy coupons table bridge
+      const [c] = await db.select().from(coupons).where(eq(coupons.code, code));
+      if (c && c.active && (!c.expiresAt || new Date(c.expiresAt) > now) && (c.maxUses === null || (c.uses ?? 0) < (c.maxUses ?? 0)) && subtotal * 100 >= (c.minOrder ?? 0)) {
+        let amt = 0;
+        if (c.type === "percent") amt = Math.round((subtotal * c.amount) / 100);
+        else amt = Math.min(Math.round(c.amount / 100), subtotal);
+        amt = Math.min(amt, subtotal - productDiscountTotal);
+        if (amt > 0) {
+          couponDiscount = amt;
+          appliedCouponCode = code;
+          appliedCouponDiscount = null;
         }
       }
     }
@@ -175,6 +229,7 @@ export async function resolveCartDiscounts(lines: CartLineInput[], couponCode?: 
     finalTotal,
     lineDiscounts,
     appliedProductDiscountIds: [...appliedProductDiscounts],
+    appliedProductDiscountBreakdown: [...appliedProductDiscountBreakdown.entries()].map(([discountId, amount]) => ({ discountId, amount })),
     appliedCouponCode,
     appliedCouponDiscount,
   };
@@ -189,7 +244,6 @@ export async function recordRedemption(discountId: number, orderId: number | nul
     amount,
     code: code ?? null,
   });
-  await db.update(discounts).set({ uses: sql`${discounts.uses} + 1`, updatedAt: new Date() }).where(eq(discounts.id, discountId));
 }
 
 export async function recordOrderDiscounts(orderId: number, items: Array<{ discountId?: number | null; name: string; code?: string | null; originalPrice: number; discountAmount: number; finalPrice: number; quantity: number }>) {
@@ -206,8 +260,24 @@ export async function recordOrderDiscounts(orderId: number, items: Array<{ disco
   })));
 }
 
+export async function releaseReservationsForOrder(orderIds: number[]) {
+  if (!orderIds.length) return;
+  const rows = await db.select().from(orderDiscounts).where(inArray(orderDiscounts.orderId, orderIds));
+  const discountIds = new Set<number>();
+  for (const r of rows) if (r.discountId) discountIds.add(r.discountId);
+  for (const did of discountIds) {
+    await db.update(discounts).set({ uses: sql`GREATEST(${discounts.uses} - 1, 0)`, updatedAt: new Date() }).where(eq(discounts.id, did));
+  }
+  const orderRows = await db.select({ couponCode: orders.couponCode }).from(orders).where(inArray(orders.id, orderIds));
+  const codes = new Set<string>();
+  for (const r of orderRows) if (r.couponCode) codes.add(r.couponCode);
+  for (const code of codes) {
+    const [c] = await db.select().from(coupons).where(eq(coupons.code, code));
+    if (c) await db.update(coupons).set({ uses: sql`GREATEST(${coupons.uses} - 1, 0)` }).where(eq(coupons.id, c.id));
+  }
+}
+
 export async function getProductsOnSale() {
-  const active = await getActiveDiscounts();
   const productRows = await db.select().from(products);
   const onSale: Array<ProductRow & { salePrice: number; savingsPercent: number; discountName: string }> = [];
   for (const p of productRows) {

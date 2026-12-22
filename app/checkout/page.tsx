@@ -136,7 +136,7 @@ export default function CheckoutPage() {
     if (!cartSignature || cartSignature === "[]" || !shippingOptionsLoaded) return () => controller.abort();
     void fetch("/api/paypal/quote", {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-      body: JSON.stringify({ cart: JSON.parse(cartSignature), couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined }),
+      body: JSON.stringify({ cart: JSON.parse(cartSignature), couponCode: couponCode || undefined, shippingOptionId: shippingOptionId ?? undefined, customerId: customerId ?? undefined, customerEmail: form.email || undefined }),
     }).then(async (response) => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not calculate your order.");
@@ -156,7 +156,7 @@ export default function CheckoutPage() {
     setDiscount(0);
     startCouponTransition(async () => {
       try {
-        const result = await validateCoupon(couponCode, subtotal);
+        const result = await validateCoupon(couponCode, subtotal, { customerId: customerId ?? null, customerEmail: form.email });
         setDiscount(result.discount);
         setCouponMsg({
           text: `Coupon applied! You save ${formatMoney(result.discount)}`,

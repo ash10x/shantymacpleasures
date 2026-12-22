@@ -3,7 +3,7 @@
 import db from "../index";
 import { products } from "../schema";
 import { eq, ilike } from "drizzle-orm";
-import { resolveProductDiscount } from "../lib/discounts";
+import { resolveProductDiscount } from "../lib/pricing";
 
 const verifiedProductMedia = new Map<string, { image: string; imageAlt: string }>([
   ["ShantyMac NoirMesh Remote Bullet Panty", {

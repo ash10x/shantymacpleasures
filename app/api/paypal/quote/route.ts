@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import db from "@/server/index";
-import { coupons, products } from "@/server/schema";
+import { coupons, products, discounts } from "@/server/schema";
 import { checkRateLimit } from "@/server/lib/rateLimit";
 import { resolveShippingOption } from "@/server/lib/shipping";
-import { resolveCartDiscounts } from "@/server/lib/discounts";
+import { resolveCartDiscounts } from "@/server/lib/pricing";
+import { isDiscountActiveNow } from "@/server/lib/discounts";
 
 export async function POST(request: Request) {
   try {
@@ -36,11 +37,19 @@ export async function POST(request: Request) {
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
     const code = typeof body.couponCode === "string" ? body.couponCode.trim().toUpperCase() : "";
     if (code) {
-      const [coupon] = await db.select().from(coupons).where(eq(coupons.code, code));
-      if (!coupon || !coupon.active || (coupon.expiresAt && coupon.expiresAt < new Date()) || (coupon.maxUses !== null && coupon.uses >= coupon.maxUses)) throw new Error("That discount code is not available.");
-      if (subtotal * 100 < coupon.minOrder) throw new Error("Your order does not meet that discount code's minimum.");
+      const [discountRow] = await db.select().from(discounts).where(eq(discounts.code, code));
+      if (discountRow) {
+        if (!discountRow.active || !isDiscountActiveNow(discountRow) || (discountRow.maxUses !== null && (discountRow.uses ?? 0) >= (discountRow.maxUses ?? 0))) throw new Error("That discount code is not available.");
+        if (subtotal * 100 < (discountRow.minOrder ?? 0)) throw new Error("Your order does not meet that discount code's minimum.");
+      } else {
+        const [coupon] = await db.select().from(coupons).where(eq(coupons.code, code));
+        if (!coupon || !coupon.active || (coupon.expiresAt && coupon.expiresAt < new Date()) || (coupon.maxUses !== null && coupon.uses >= coupon.maxUses)) throw new Error("That discount code is not available.");
+        if (subtotal * 100 < coupon.minOrder) throw new Error("Your order does not meet that discount code's minimum.");
+      }
     }
-    const resolved = await resolveCartDiscounts([...quantities.values()].map((q) => ({ id: q.id, quantity: q.quantity, color: q.color })), code || undefined);
+    const customerId = typeof body.customerId === "number" ? body.customerId : null;
+    const customerEmail = typeof body.customerEmail === "string" ? body.customerEmail : null;
+    const resolved = await resolveCartDiscounts([...quantities.values()].map((q) => ({ id: q.id, quantity: q.quantity, color: q.color })), code || undefined, undefined, { customerId, customerEmail });
     const discount = resolved.totalDiscount;
     const shippingOptionId = typeof body.shippingOptionId === "number" ? body.shippingOptionId : null;
     const shipping = await resolveShippingOption(shippingOptionId);

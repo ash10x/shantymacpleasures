@@ -53,6 +53,8 @@ export async function POST(request: Request) {
     if (capture.status !== "COMPLETED" || !payment || payment.status !== "COMPLETED" ||
         payment.amount.currency_code !== config.currency || payment.amount.value !== paypalAmount(expected, config.currency)) {
       await db.update(orders).set({ paymentStatus: "mismatch" }).where(eq(orders.paypalOrderId, paypalOrderId));
+      const { releaseReservationsForOrder } = await import("@/server/lib/discounts");
+      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
       return Response.json({ error: "The payment could not be verified. Contact support before retrying." }, { status: 409 });
     }
     captureVerified = true;

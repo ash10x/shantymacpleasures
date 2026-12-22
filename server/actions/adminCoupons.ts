@@ -1,7 +1,7 @@
 "use server";
 
 import db from "../index";
-import { coupons } from "../schema";
+import { coupons, discounts } from "../schema";
 import { eq } from "drizzle-orm";
 import { getAdminSession } from "../lib/adminSession";
 import { writeAuditLog } from "../lib/audit";
@@ -27,6 +27,8 @@ export async function createCoupon(input: CouponInput) {
 
   const code = input.code.trim().toUpperCase();
   if (!/^[A-Z0-9_-]{2,50}$/.test(code)) throw new Error("Code must contain 2–50 letters, numbers, dashes, or underscores");
+  const [existingDiscount] = await db.select({ id: discounts.id }).from(discounts).where(eq(discounts.code, code));
+  if (existingDiscount) throw new Error("Discount code already exists");
   if (input.type !== "percent" && input.type !== "flat") throw new Error("Invalid coupon type");
   if (!Number.isSafeInteger(input.amount) || input.amount < 1 || input.amount > 2_147_483_647 || !Number.isSafeInteger(input.minOrder) || input.minOrder < 0 || input.minOrder > 2_147_483_647) throw new Error("Coupon amounts must be valid whole numbers");
   if (input.maxUses !== null && (!Number.isSafeInteger(input.maxUses) || input.maxUses < 1 || input.maxUses > 2_147_483_647)) throw new Error("Maximum uses must be a valid positive whole number");

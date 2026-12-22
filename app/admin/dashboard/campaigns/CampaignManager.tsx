@@ -20,6 +20,7 @@ type Section = {
 };
 
 type CampaignConfig = {
+  discountIds?: number[];
   theme?: Record<string, string>;
   announcement?: { visible?: boolean; text?: string };
   hero?: { visible?: boolean; heading?: string; description?: string; image?: string; mobileImage?: string; cta?: string; href?: string };

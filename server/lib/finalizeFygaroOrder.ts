@@ -18,7 +18,11 @@ export async function finalizeFygaroOrder(input: {
     if (!selected.rowCount) throw new Error("Unknown Fygaro payment reference.");
     const rows = selected.rows;
     const expected = rows.reduce((sum, row) => sum + row.total_price, 0) - rows[0].discount_amount + rows[0].shipping_cost;
-    if (input.currency !== "JMD" || input.amount !== expected) throw new Error("Fygaro payment amount or currency mismatch.");
+    if (input.currency !== "JMD" || input.amount !== expected) {
+      const { releaseReservationsForOrder } = await import("./discounts");
+      await releaseReservationsForOrder(rows.map((r) => r.id)).catch(() => undefined);
+      throw new Error("Fygaro payment amount or currency mismatch.");
+    }
     if (rows.every((row) => row.payment_status === "paid")) {
       if (rows[0].fygaro_transaction_id === input.transactionId) {
         await client.query("COMMIT");
