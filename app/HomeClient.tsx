@@ -15,7 +15,7 @@ import WishlistButton from "@/app/components/WishlistButton";
 import type { GalleryItem } from "@/app/gallery/galleryData";
 import GalleryVideoPreview from "@/app/gallery/GalleryVideoPreview";
 
-type Product = typeof products.$inferSelect & { salePrice?: number | null; savingsPercent?: number };
+type Product = typeof products.$inferSelect & { salePrice?: number | null; savingsPercent?: number; discountName?: string; discountBadge?: string };
 type Category = { name: string; image: string; alt: string };
 export default function HomeClient({ featuredProducts, newArrivals, allProducts, categories, galleryItems, campaign = null }: { featuredProducts: Product[]; newArrivals: Product[]; allProducts: Product[]; categories: Category[]; galleryItems: GalleryItem[]; campaign?: { name: string; config: Record<string, any> } | null }) {
   const { addToCart } = useCart();
@@ -79,7 +79,17 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
       </motion.div>
       <div aria-hidden="true" className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1 text-[11px] text-[var(--cp-muted)]">Scroll<ArrowDown size={14} /></div>
     </section>}
-    {campaignSections.map((section: any) => <section key={section.key} className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20" style={{ backgroundColor: section.background || "transparent" }}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-bold" style={{ color: theme.primary }}>{section.title}</h2>{section.description && <p className="mt-2 max-w-2xl">{section.description}</p>}</div>{section.categories?.length > 0 && <Link href={`/shop?category=${encodeURIComponent(section.categories[0])}`} className="underline underline-offset-4">Shop collection</Link>}</div>{section.image && <img src={section.image} alt="" className="mb-6 max-h-80 w-full rounded-2xl object-cover" />}<div className="grid grid-cols-2 gap-4 md:grid-cols-4">{campaignProducts(section).slice(0, section.limit || 4).map((product: Product) => <Link key={product.id} href={`/shop/${product.id}`} className="rounded-2xl bg-[var(--cp-card)] p-4 text-[var(--cp-text)] shadow-sm"><CatalogImage src={product.image} alt={product.imageAlt || product.name} width={360} height={360} className="h-44 w-full object-contain"/><h3 className="mt-2 font-semibold">{product.name}</h3><p className="home-product-price">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><p className="text-xs">{product.quantity > 0 ? "Available" : "Sold out"}</p></Link>)}</div></section>)}
+    {allProducts.some((p) => p.salePrice) && (
+      <section className="mx-auto max-w-[1380px] px-6 py-10">
+        <div className="rounded-2xl px-6 py-6 text-center text-white" style={{ backgroundColor: theme.primary || "#641B2B" }}>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: theme.secondary || "#D6B477" }}>Limited time offer</p>
+          <h2 className="mt-2 text-2xl font-bold">{allProducts.find((p) => p.salePrice)?.discountBadge || allProducts.find((p) => p.salePrice)?.discountName || "Discount promotion"}</h2>
+          <p className="mt-2 text-sm text-white/90">Save up to {Math.max(0, ...allProducts.filter((p) => p.salePrice).map((p) => p.savingsPercent || 0))}% on selected products.</p>
+          <Link href="/shop" className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 font-semibold" style={{ backgroundColor: theme.secondary || "#D6B477", color: theme.text || "#241A1C" }}>Shop the sale</Link>
+        </div>
+      </section>
+    )}
+    {campaignSections.map((section: any) => <section key={section.key} className="mx-auto max-w-[1380px] px-6 py-16 md:px-10 md:py-20" style={{ backgroundColor: section.background || "transparent" }}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-bold" style={{ color: theme.primary }}>{section.title}</h2>{section.description && <p className="mt-2 max-w-2xl">{section.description}</p>}</div>{section.categories?.length > 0 && <Link href={`/shop?category=${encodeURIComponent(section.categories[0])}`} className="underline underline-offset-4">Shop collection</Link>}</div>{section.image && <img src={section.image} alt="" className="mb-6 max-h-80 w-full rounded-2xl object-cover" />}<div className="grid grid-cols-2 gap-4 md:grid-cols-4">{campaignProducts(section).slice(0, section.limit || 4).map((product: Product) => <Link key={product.id} href={`/shop/${product.id}`} className="rounded-2xl bg-[var(--cp-card)] p-4 text-[var(--cp-text)] shadow-sm"><CatalogImage src={product.image} alt={product.imageAlt || product.name} width={360} height={360} className="h-44 w-full object-contain"/><h3 className="mt-2 font-semibold">{product.name}</h3><p className="home-product-price">{product.salePrice ? <><span className="line-through text-stone-400 mr-2">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</span>{formatMoney(product.salePrice).replace(/JMD\s*/, "JMD $")}</> : formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><p className="text-xs">{product.quantity > 0 ? "Available" : "Sold out"}</p></Link>)}</div></section>)}
     {featuredProducts.length > 0 && campaignConfig?.showFeaturedProducts !== false && <section className="home-products home-featured">
       <div className="home-products-inner">
         <motion.div {...reveal} className="home-products-head">
@@ -95,12 +105,12 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
             <Link href={`/shop/${product.id}`} className="home-product-link">
               <div className="home-product-media">
                 <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-                {(product.bestseller || product.featured) && <span className="home-product-badge">{product.bestseller ? "Bestseller" : "Featured"}</span>}
+                {product.salePrice ? <span className="home-product-badge home-product-badge-sale">{product.savingsPercent ?? 0}% OFF</span> : (product.bestseller || product.featured) && <span className="home-product-badge">{product.bestseller ? "Bestseller" : "Featured"}</span>}
                 {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
               </div>
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
-                <div className="flex items-center justify-between"><p className="home-product-price">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><div className="flex items-center gap-2"><WishlistButton productId={product.id} /><ShareButton url={`/shop/${product.id}`} title={product.name} /></div></div>
+                <div className="flex items-center justify-between"><p className="home-product-price">{product.salePrice ? <><span className="line-through text-stone-400 mr-2">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</span>{formatMoney(product.salePrice).replace(/JMD\s*/, "JMD $")}</> : formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><div className="flex items-center gap-2"><WishlistButton productId={product.id} /><ShareButton url={`/shop/${product.id}`} title={product.name} /></div></div>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}
@@ -131,12 +141,12 @@ export default function HomeClient({ featuredProducts, newArrivals, allProducts,
             <Link href={`/shop/${product.id}`} className="home-product-link">
               <div className="home-product-media">
                 <CatalogImage src={product.image} alt={product.imageAlt || product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-                <span className="home-product-badge">New</span>
+                {product.salePrice ? <span className="home-product-badge home-product-badge-sale">{product.savingsPercent ?? 0}% OFF</span> : <span className="home-product-badge">New</span>}
                 {product.quantity <= 0 && <span className="home-product-badge home-product-badge-muted">Sold out</span>}
               </div>
               <div className="home-product-info">
                 <h3 className="home-product-name">{product.name}</h3>
-                <div className="flex items-center justify-between"><p className="home-product-price">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><div className="flex items-center gap-2"><WishlistButton productId={product.id} /><ShareButton url={`/shop/${product.id}`} title={product.name} /></div></div>
+                <div className="flex items-center justify-between"><p className="home-product-price">{product.salePrice ? <><span className="line-through text-stone-400 mr-2">{formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</span>{formatMoney(product.salePrice).replace(/JMD\s*/, "JMD $")}</> : formatMoney(product.price).replace(/JMD\s*/, "JMD $")}</p><div className="flex items-center gap-2"><WishlistButton productId={product.id} /><ShareButton url={`/shop/${product.id}`} title={product.name} /></div></div>
               </div>
             </Link>
             {product.colors.length > 0 ? <Link href={`/shop/${product.id}`} className="home-product-cta">Choose color</Link> : <button type="button" disabled={product.quantity <= 0} onClick={() => addProduct(product)} className="home-product-cta">{addedId === product.id ? "Added to cart" : product.quantity > 0 ? "Add to Cart" : "Unavailable"}</button>}

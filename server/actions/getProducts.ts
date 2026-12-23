@@ -23,12 +23,12 @@ async function attachDiscount(product: typeof products.$inferSelect) {
   try {
     const r = await resolveProductDiscount(base);
     if (r.salePrice !== null && r.salePrice < base.price) {
-      return { ...base, salePrice: r.salePrice, savingsPercent: r.savingsPercent, discountName: r.discount?.name ?? "" };
+      return { ...base, salePrice: r.salePrice, savingsPercent: r.savingsPercent, discountName: r.discount?.title || r.discount?.name || "", discountBadge: r.discount?.badge || "" };
     }
   } catch {
     /* ignore */
   }
-  return { ...base, salePrice: null as number | null, savingsPercent: 0, discountName: "" };
+  return { ...base, salePrice: null as number | null, savingsPercent: 0, discountName: "", discountBadge: "" };
 }
 
 export async function getProducts() {

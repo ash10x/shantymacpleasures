@@ -133,7 +133,8 @@ export async function setDefaultAddress(id: number, type: "shipping" | "billing"
 }
 
 export async function getWishlist() {
-  const session = await requireCustomer();
+  const session = await getCustomerSession();
+  if (!session) return { wishlist: null, items: [] };
   let [wl] = await db.select().from(wishlists).where(eq(wishlists.customerId, session.id)).limit(1);
   if (!wl) {
     [wl] = await db.insert(wishlists).values({ customerId: session.id }).returning();
