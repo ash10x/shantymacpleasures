@@ -9,8 +9,10 @@ export type ProductRow = typeof products.$inferSelect;
 
 export function isDiscountActiveNow(d: DiscountRow, now = new Date()): boolean {
   if (!d.active) return false;
-  if (d.status === "inactive" || d.status === "draft") return false;
-  if (d.startsAt && new Date(d.startsAt) > now) return false;
+  if (d.status === "inactive" || d.status === "draft" || d.status === "expired") return false;
+  // An explicitly active discount is live now (subject to its end date).
+  // Other statuses honor a future start date as a schedule.
+  if (d.status !== "active" && d.startsAt && new Date(d.startsAt) > now) return false;
   if (d.endsAt && new Date(d.endsAt) < now) return false;
   return true;
 }

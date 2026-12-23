@@ -129,7 +129,7 @@ export async function createDiscount(input: DiscountInput) {
     active: input.active ?? true,
     status,
     timezone: input.timezone ?? "America/Jamaica",
-    startsAt: input.startsAt ? new Date(input.startsAt) : null,
+    startsAt: input.startsAt ? (status === "active" && new Date(input.startsAt) > now ? now : new Date(input.startsAt)) : null,
     endsAt: input.endsAt ? new Date(input.endsAt) : null,
     createdBy: session.id,
   }).returning();
@@ -186,6 +186,7 @@ export async function updateDiscount(id: number, input: Partial<DiscountInput>) 
   if (input.status !== undefined) update.status = input.status;
   if (input.timezone !== undefined) update.timezone = input.timezone;
   if (input.startsAt !== undefined) update.startsAt = input.startsAt ? new Date(input.startsAt) : null;
+  if (input.status === "active" && update.startsAt && (update.startsAt as Date) > new Date()) update.startsAt = new Date();
   if (input.endsAt !== undefined) update.endsAt = input.endsAt ? new Date(input.endsAt) : null;
   update.updatedAt = new Date();
 
@@ -212,7 +213,14 @@ export async function toggleDiscount(id: number, active: boolean) {
   const session = await getAdminSession();
   if (!session) throw new Error("Unauthorized");
   if (!Number.isSafeInteger(id) || id < 1 || typeof active !== "boolean") throw new Error("Invalid discount update");
-  const [d] = await db.update(discounts).set({ active, status: active ? "active" : "inactive", updatedAt: new Date() }).where(eq(discounts.id, id)).returning();
+  const [before] = await db.select().from(discounts).where(eq(discounts.id, id));
+  if (!before) throw new Error("Discount not found");
+  const now = new Date();
+  const update: Record<string, unknown> = { active, status: active ? "active" : "inactive", updatedAt: now };
+  if (active && before.startsAt && new Date(before.startsAt) > now) {
+    update.startsAt = now;
+  }
+  const [d] = await db.update(discounts).set(update).where(eq(discounts.id, id)).returning();
   if (!d) throw new Error("Discount not found");
   await writeAuditLog("TOGGLE_DISCOUNT", "discount", id, `Discount "${d.name}" ${active ? "enabled" : "disabled"}`, session.id);
   return d;
@@ -291,7 +299,8 @@ export async function getDiscountStats() {
 
 function isDiscountActiveNow(d: typeof discounts.$inferSelect, now: Date) {
   if (!d.active) return false;
-  if (d.startsAt && new Date(d.startsAt) > now) return false;
+  if (d.status === "inactive" || d.status === "draft" || d.status === "expired") return false;
+  if (d.status !== "active" && d.startsAt && new Date(d.startsAt) > now) return false;
   if (d.endsAt && new Date(d.endsAt) < now) return false;
   return true;
 }
