@@ -38,9 +38,6 @@ export default function AddToCartButton({ id, name, price, image, quantity, colo
         <ShareButton url={`/shop/${id}`} title={name} />
       </div>
     )}
-    {selectedColor && colorImages?.[selectedColor] && (
-      <img src={colorImages[selectedColor]} alt={selectedColor} className="h-40 w-full rounded-xl border border-[var(--cp-border)] object-contain bg-[var(--cp-surface)] p-2" />
-    )}
     <motion.button
       whileTap={outOfStock ? undefined : { scale: 0.95 }}
       whileHover={outOfStock ? undefined : { scale: 1.03 }}
